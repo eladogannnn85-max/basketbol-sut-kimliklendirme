@@ -1,0 +1,41 @@
+project:
+  name: "basketbol-sut-kimliklendirme"
+  stage: 1
+  description: "Basketbol serbest atis biyomekanigi ve hareket kimliklendirme iskeleti"
+
+pose:
+  model_complexity: 1
+  min_detection_confidence: 0.5
+  min_tracking_confidence: 0.5
+  min_visibility: 0.5
+
+features:
+  sequence_length: 64
+  savgol_window: 9
+  savgol_polyorder: 2
+  min_valid_frames: 5
+  normalize_bones: false
+
+augmentation:
+  use_random_y_rotation: true
+  max_rotation_deg: 60.0
+  # UYARI: Kanonik hizalama ile rastgele Y-dondurmeyi ayni hatta birlikte kullanma.
+  use_canonical_alignment: false
+
+model:
+  embedding_dim: 64
+  triplet_margin: 0.3
+
+training:
+  epochs: 200
+  steps_per_epoch: 20
+  players_per_batch: 8
+  clips_per_player: 4
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  seed: 0
+  device: "cpu"
+
+evaluation:
+  cross_view: true
+  require_session_split: true

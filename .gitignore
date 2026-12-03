@@ -1,0 +1,42 @@
+# Raw video and large binary outputs (never commit to Git)
+ham_videolar/
+data/raw_videos/
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+*.npz
+
+# Model checkpoints & experiment artifacts
+checkpoints/
+sonuclar/*.png
+sonuclar/*.pt
+sonuclar/*.pth
+outputs/
+runs/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Testing & linters
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

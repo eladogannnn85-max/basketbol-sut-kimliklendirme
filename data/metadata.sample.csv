@@ -1,0 +1,8 @@
+clip_id,player_id,session_id,camera_view,fps,shooting_hand,shot_id,source,consent_code
+P01_S1_01_0deg,P01,P01_S1,0deg,60,R,P01_S1_01,own_capture,CONSENT_P01
+P01_S1_01_45deg,P01,P01_S1,45deg,60,R,P01_S1_01,own_capture,CONSENT_P01
+P01_S1_01_90deg,P01,P01_S1,90deg,60,R,P01_S1_01,own_capture,CONSENT_P01
+P01_S2_01_0deg,P01,P01_S2,0deg,60,R,P01_S2_01,own_capture,CONSENT_P01
+P01_S2_01_90deg,P01,P01_S2,90deg,60,R,P01_S2_01,own_capture,CONSENT_P01
+P02_S1_01_0deg,P02,P02_S1,0deg,60,L,P02_S1_01,own_capture,CONSENT_P02
+P02_S2_01_90deg,P02,P02_S2,90deg,60,L,P02_S2_01,own_capture,CONSENT_P02
