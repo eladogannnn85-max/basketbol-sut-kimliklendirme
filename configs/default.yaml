@@ -14,6 +14,8 @@ features:
   savgol_window: 9
   savgol_polyorder: 2
   min_valid_frames: 5
+  # En fazla 5 ardışık eksik kare doldurulur; null sınırsız doldurmayı açar.
+  max_interp_gap_frames: 5
   normalize_bones: false
 
 augmentation:

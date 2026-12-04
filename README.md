@@ -53,6 +53,14 @@ python -m shot_id.pipelines.benchmark --demo --epochs 20
 python -m shot_id.pipelines.benchmark --config configs/default.yaml --keypoints-dir data/keypoints --metadata data/metadata.csv
 ```
 
+4. **Pose çıkarma:** Legacy Solutions API kurulumunda model varlığı gerekmez. Tasks-only kurulumunda (ör. önceki doğrulama kaydındaki MediaPipe 1.3.0 ortamı) uyumlu `.task` model dosyasını açıkça verin:
+```bash
+# Tasks API
+python -m shot_id.pose.extract ham_videolar/P01_S1_01.mp4 data/keypoints/P01_S1_01.npz --model-asset /path/to/pose_landmarker.task
+```
+
+Model varlığı depoda tutulmaz. Gerçek çıkarım öncesi kurulu MediaPipe API'sini ve model varlığını çalışma ortamında doğrulayın.
+
 ## Etik ve KVKK Notu
 
 - Ham videolar `.gitignore` ile engellenmiştir; depoya **asla** yüklenmez.

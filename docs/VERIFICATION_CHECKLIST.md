@@ -3,7 +3,7 @@
 Bu liste [Basketbol_Sut_Kimliklendirme_Proje_Rehberi.md](../Basketbol_Sut_Kimliklendirme_Proje_Rehberi.md) Bölüm 12 ve 13'ten türetilmiştir.
 
 ## Teknik Doğrulama Listesi
-- [x] MediaPipe güncel API uyumluluğu (kurulu `mediapipe==1.3.0` Tasks `PoseLandmarker` API kullanıyor; `src/shot_id/pose/extract.py` hem legacy `mp.solutions.pose` hem Tasks API destekli hale getirildi)
+- [x] API seçimi import edilebilir legacy Solutions yolunu tercih eder; yoksa Tasks `PoseLandmarker` yolunu kontrol eder. Önceki doğrulama günlüğü MediaPipe 1.3.0 Tasks-only ortamı kaydediyor. Bu çalışma ortamında MediaPipe kurulu olmadığından gerçek kurulum/API doğrulaması burada yapılamadı; pose çıkarımından önce hedef ortamda sürümü ve Tasks model varlığını kontrol edin.
 - [ ] SpaceJam ve Basketball-51 veri setlerinin içerik ve lisans doğrulaması
 - [ ] NTU RGB+D, CASIA-B, GREW, Gait3D güncel erişim ve başvuru şartları
 - [ ] VideoPose3D ve MotionBERT lisans ve resmî depo kontrolleri

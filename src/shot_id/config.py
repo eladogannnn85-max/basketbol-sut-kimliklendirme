@@ -25,6 +25,7 @@ class FeatureConfig:
     savgol_window: int = 9
     savgol_polyorder: int = 2
     min_valid_frames: int = 5
+    max_interp_gap_frames: int | None = 5
     normalize_bones: bool = False
 
 
@@ -101,6 +102,11 @@ class ProjectConfig:
             raise ValueError("features.sequence_length en az 2 olmalıdır.")
         if self.features.min_valid_frames < 1:
             raise ValueError("features.min_valid_frames en az 1 olmalıdır.")
+        if self.features.max_interp_gap_frames is not None and (
+            type(self.features.max_interp_gap_frames) is not int
+            or self.features.max_interp_gap_frames < 0
+        ):
+            raise ValueError("features.max_interp_gap_frames sıfır veya pozitif tam sayı ya da null olmalıdır.")
         if self.features.savgol_window % 2 == 0 or self.features.savgol_window < 3:
             raise ValueError("savgol_window tek sayı ve >= 3 olmalıdır.")
         if self.features.savgol_polyorder < 0 or self.features.savgol_polyorder >= self.features.savgol_window:

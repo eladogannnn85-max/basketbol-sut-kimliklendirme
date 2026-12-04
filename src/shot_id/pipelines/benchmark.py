@@ -96,6 +96,7 @@ def _prepare_dtw_series(world: np.ndarray, cfg: ProjectConfig) -> np.ndarray:
         window=cfg.features.savgol_window,
         poly=cfg.features.savgol_polyorder,
         min_valid_frames=cfg.features.min_valid_frames,
+        max_gap_frames=cfg.features.max_interp_gap_frames,
     )
     return resample_time(cleaned, length=cfg.features.sequence_length)
 
@@ -178,6 +179,7 @@ def run_benchmark(
                     min_valid_frames=run_cfg.features.min_valid_frames,
                     min_vis=run_cfg.pose.min_visibility,
                     normalize_bones=run_cfg.features.normalize_bones,
+                    max_gap_frames=run_cfg.features.max_interp_gap_frames,
                 )
                 for i in train_idx
             ]
@@ -190,6 +192,7 @@ def run_benchmark(
                     min_valid_frames=run_cfg.features.min_valid_frames,
                     min_vis=run_cfg.pose.min_visibility,
                     normalize_bones=run_cfg.features.normalize_bones,
+                    max_gap_frames=run_cfg.features.max_interp_gap_frames,
                 )
                 for i in test_idx
             ]

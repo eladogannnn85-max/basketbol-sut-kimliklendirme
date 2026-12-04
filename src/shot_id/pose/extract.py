@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import math
 import warnings
 from collections.abc import Iterable
@@ -68,6 +69,24 @@ def _landmarks_to_array(
         ],
         dtype=np.float32,
     )
+
+
+def _select_pose_api(mp) -> str | None:
+    """Return the Pose API that can actually be imported from this MediaPipe build."""
+    if getattr(getattr(mp, "solutions", None), "pose", None) is not None:
+        return "solutions"
+    try:
+        tasks = importlib.import_module("mediapipe.tasks.python")
+        vision = importlib.import_module("mediapipe.tasks.python.vision")
+    except (ImportError, AttributeError):
+        return None
+    required = ("BaseOptions",)
+    vision_required = ("PoseLandmarker", "PoseLandmarkerOptions", "RunningMode")
+    if not all(hasattr(tasks, name) for name in required):
+        return None
+    if not all(hasattr(vision, name) for name in vision_required):
+        return None
+    return "tasks"
 
 
 def _extract_with_solutions(
@@ -187,6 +206,7 @@ def extract_video_pose(
 
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
+        cap.release()
         raise FileNotFoundError(f"Video açılamadı: {video_path}")
 
     fps = float(cap.get(cv2.CAP_PROP_FPS))
@@ -201,7 +221,8 @@ def extract_video_pose(
         fps = 30.0
 
     try:
-        if hasattr(mp, "solutions") and hasattr(mp.solutions, "pose"):
+        pose_api = _select_pose_api(mp)
+        if pose_api == "solutions":
             img_all, world_all = _extract_with_solutions(
                 cv2,
                 mp,
@@ -212,7 +233,7 @@ def extract_video_pose(
                 min_detection_confidence,
                 min_tracking_confidence,
             )
-        elif hasattr(mp, "tasks"):
+        elif pose_api == "tasks":
             img_all, world_all = _extract_with_tasks(
                 cv2,
                 mp,

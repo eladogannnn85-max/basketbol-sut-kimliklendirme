@@ -22,6 +22,37 @@ EDGES: list[tuple[int, int]] = [
 ]
 
 
+def _interpolate_finite_values(
+    values: np.ndarray,
+    min_valid_frames: int,
+    max_gap_frames: int | None,
+    context: str,
+) -> np.ndarray:
+    """Fill only bounded gaps in a 1D sequence of finite observations."""
+    valid = np.isfinite(values)
+    valid_count = int(valid.sum())
+    if valid_count < min_valid_frames:
+        raise ValueError(
+            f"{context} için yetersiz geçerli kare ({valid_count} < {min_valid_frames})."
+        )
+
+    if max_gap_frames is not None:
+        if type(max_gap_frames) is not int or max_gap_frames < 0:
+            raise ValueError("max_gap_frames sıfır veya pozitif tam sayı ya da None olmalıdır.")
+        missing = np.flatnonzero(~valid)
+        if len(missing):
+            runs = np.split(missing, np.flatnonzero(np.diff(missing) != 1) + 1)
+            longest_gap = max(len(run) for run in runs)
+            if longest_gap > max_gap_frames:
+                raise ValueError(
+                    f"{context} için kesintisiz eksik veri aralığı çok uzun "
+                    f"({longest_gap} > {max_gap_frames} kare)."
+                )
+
+    t = np.arange(len(values))
+    return np.interp(t, t[valid], values[valid])
+
+
 def _unit_dir(vec: np.ndarray) -> np.ndarray:
     """Sıfır-norm korumalı birim yön vektörü."""
     norm = np.linalg.norm(vec, axis=-1, keepdims=True)
@@ -45,6 +76,12 @@ def angle_features(
     dims: int = 3,
 ) -> np.ndarray:
     """(T, 33, 4) dizisinden atış tarafı için 3 açı çıkarır: (T, 3) -> [dirsek, omuz, diz]."""
+    if kp.ndim != 3 or kp.shape[1] < 29 or kp.shape[2] < 4:
+        raise ValueError(f"(T, en az 29, en az 4) bekleniyor, gelen: {kp.shape}")
+    if dims not in {2, 3}:
+        raise ValueError("dims yalnızca 2 veya 3 olabilir.")
+    if not np.isfinite(min_vis) or not 0.0 <= min_vis <= 1.0:
+        raise ValueError("min_vis sonlu olmalı ve [0, 1] aralığında bulunmalıdır.")
     side_upper = side.upper()
     if side_upper not in {"R", "L"}:
         raise ValueError(f"Geçersiz taraf '{side}'. 'R' veya 'L' olmalıdır.")
@@ -57,9 +94,15 @@ def angle_features(
     xyz, vis = kp[..., :dims], kp[..., 3]
 
     def _masked_angle(a: int, b: int, c: int) -> np.ndarray:
-        out = joint_angle(xyz[:, a], xyz[:, b], xyz[:, c])
-        bad = np.any(np.stack([vis[:, a], vis[:, b], vis[:, c]]) < min_vis, axis=0)
-        out[bad] = np.nan
+        joint_indices = [a, b, c]
+        joint_vis = vis[:, joint_indices]
+        joint_xyz = xyz[:, joint_indices, :]
+        bad = np.any(~np.isfinite(joint_vis) | (joint_vis < min_vis), axis=1)
+        bad |= ~np.isfinite(joint_xyz).all(axis=(1, 2))
+        out = np.full(len(kp), np.nan, dtype=np.float64)
+        valid = ~bad
+        if np.any(valid):
+            out[valid] = joint_angle(xyz[valid, a], xyz[valid, b], xyz[valid, c])
         return out
 
     return np.stack(
@@ -77,8 +120,9 @@ def clean_series(
     window: int = 9,
     poly: int = 2,
     min_valid_frames: int | None = None,
+    max_gap_frames: int | None = 5,
 ) -> np.ndarray:
-    """(T, C) zaman serisindeki NaN'ları doğrusal doldurur ve Savitzky-Golay ile yumuşatır."""
+    """(T, C) serisinde kısa, sonlu olmayan aralıkları doldurur ve yumuşatır."""
     if x.ndim != 2:
         raise ValueError(f"2B dizi bekleniyor (T, C), gelen şekil: {x.shape}")
     if window < 3 or window % 2 == 0:
@@ -87,17 +131,19 @@ def clean_series(
         raise ValueError(f"Savitzky-Golay poly [0, window) aralığında olmalıdır, gelen: {poly}")
     if len(x) < window:
         raise ValueError(f"Klip uzunluğu ({len(x)}) Savitzky-Golay penceresinden ({window}) kısa.")
+    if x.shape[1] < 1:
+        raise ValueError("Zaman serisi en az bir kanal içermelidir.")
 
     min_valid = window if min_valid_frames is None else min_valid_frames
+    if min_valid < 1:
+        raise ValueError("min_valid_frames en az 1 olmalıdır.")
+    if max_gap_frames is not None and (type(max_gap_frames) is not int or max_gap_frames < 0):
+        raise ValueError("max_gap_frames sıfır veya pozitif tam sayı ya da None olmalıdır.")
     out = x.astype(np.float32, copy=True)
-    t = np.arange(len(out))
     for c in range(out.shape[1]):
-        valid = ~np.isnan(out[:, c])
-        if int(valid.sum()) < min_valid:
-            raise ValueError(
-                f"Kanal {c} için yetersiz geçerli kare ({int(valid.sum())} < {min_valid})."
-            )
-        out[:, c] = np.interp(t, t[valid], out[valid, c])
+        out[:, c] = _interpolate_finite_values(
+            out[:, c], min_valid, max_gap_frames, f"Kanal {c}"
+        )
         out[:, c] = savgol_filter(out[:, c], window, poly)
     return out
 
@@ -167,15 +213,17 @@ def prepare_clip(
     smooth: bool = False,
     savgol_window: int = 9,
     savgol_poly: int = 2,
+    max_gap_frames: int | None = 5,
 ) -> np.ndarray:
     """(T, 33, 4) world koordinatlarını (length, 13, 3) normalize iskelete çevirir.
 
     Adımlar:
         1) Düşük visibility (< min_vis) noktalarını NaN olarak maskele
-        2) NaN değerleri zaman ekseninde doğrusal doldur (isteğe bağlı Savitzky-Golay)
-        3) Kalça orta noktasını orijine taşı ve medyan gövde uzunluğuna böl
-        4) Sabit uzunluğa yeniden örnekle
-        5) İsteğe bağlı kemik uzunluğu normalizasyonu (resampling sonrası uzunluğu korumak için)
+        2) En fazla max_gap_frames uzunluğundaki eksik aralıkları doğrusal doldur
+        3) İsteğe bağlı Savitzky-Golay yumuşatma
+        4) Kalça orta noktasını orijine taşı ve medyan gövde uzunluğuna böl
+        5) Sabit uzunluğa yeniden örnekle
+        6) İsteğe bağlı kemik uzunluğu normalizasyonu (resampling sonrası uzunluğu korumak için)
     """
     if world.ndim != 3 or world.shape[1] < 29 or world.shape[2] < 4:
         raise ValueError(f"(T, 33, 4) bekleniyor, gelen: {world.shape}")
@@ -183,21 +231,38 @@ def prepare_clip(
         raise ValueError("Boş klip işlenemez.")
     if min_valid_frames < 1:
         raise ValueError("min_valid_frames en az 1 olmalıdır.")
+    if not np.isfinite(min_vis) or not 0.0 <= min_vis <= 1.0:
+        raise ValueError("min_vis sonlu olmalı ve [0, 1] aralığında bulunmalıdır.")
+    if max_gap_frames is not None and (type(max_gap_frames) is not int or max_gap_frames < 0):
+        raise ValueError("max_gap_frames sıfır veya pozitif tam sayı ya da None olmalıdır.")
+    if smooth:
+        if savgol_window < 3 or savgol_window % 2 == 0:
+            raise ValueError("savgol_window tek sayı ve en az 3 olmalıdır.")
+        if savgol_poly < 0 or savgol_poly >= savgol_window:
+            raise ValueError("savgol_poly [0, savgol_window) aralığında olmalıdır.")
+        if len(world) < savgol_window:
+            raise ValueError(
+                f"Klip uzunluğu ({len(world)}) Savitzky-Golay penceresinden "
+                f"({savgol_window}) kısa."
+            )
 
     xyz = world[:, :, :3].astype(np.float32, copy=True)
     vis = world[:, :, 3]
-    xyz[vis < min_vis] = np.nan
+    usable_visibility = np.isfinite(vis) & (vis >= min_vis)
+    xyz[~usable_visibility] = np.nan
+    xyz[~np.isfinite(xyz)] = np.nan
 
-    t = np.arange(len(xyz))
     needed_joints = sorted(set(JOINTS) | {L_SH, R_SH, L_HIP, R_HIP})
     for j in needed_joints:
         for c in range(3):
-            valid = ~np.isnan(xyz[:, j, c])
-            if int(valid.sum()) < min_valid_frames:
-                raise ValueError(f"Eklem {j} kanal {c} için yetersiz geçerli kare.")
-            xyz[:, j, c] = np.interp(t, t[valid], xyz[valid, j, c])
+            xyz[:, j, c] = _interpolate_finite_values(
+                xyz[:, j, c],
+                min_valid_frames,
+                max_gap_frames,
+                f"Eklem {j} kanal {c}",
+            )
 
-    if smooth and len(xyz) >= savgol_window:
+    if smooth:
         for j in needed_joints:
             for c in range(3):
                 xyz[:, j, c] = savgol_filter(xyz[:, j, c], savgol_window, savgol_poly)
@@ -205,7 +270,9 @@ def prepare_clip(
     hip_center = (xyz[:, L_HIP] + xyz[:, R_HIP]) / 2.0
     shoulder_center = (xyz[:, L_SH] + xyz[:, R_SH]) / 2.0
     torso = float(np.median(np.linalg.norm(shoulder_center - hip_center, axis=1)))
-    xyz = (xyz - hip_center[:, None, :]) / max(torso, 1e-6)
+    if not np.isfinite(torso) or torso <= 1e-6:
+        raise ValueError("Kalça-omuz gövde ölçeği sıfır veya geçersiz; klip normalize edilemez.")
+    xyz = (xyz - hip_center[:, None, :]) / torso
 
     selected = resample_time(xyz[:, JOINTS, :], length=length).astype(np.float32)
     if normalize_bones:
