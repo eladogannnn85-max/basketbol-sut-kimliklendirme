@@ -32,7 +32,10 @@ def train_encoder(
     )
 
     device = cfg.training.device
-    model = SkeletonEncoder(in_channels=3, embedding_dim=cfg.model.embedding_dim).to(device)
+    with torch.random.fork_rng(devices=[]):
+        torch.random.default_generator.manual_seed(cfg.training.seed)
+        model = SkeletonEncoder(in_channels=3, embedding_dim=cfg.model.embedding_dim)
+    model = model.to(device)
     optimizer = torch.optim.Adam(
         model.parameters(),
         lr=cfg.training.learning_rate,

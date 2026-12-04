@@ -66,3 +66,25 @@ Model varlığı depoda tutulmaz. Gerçek çıkarım öncesi kurulu MediaPipe AP
 - Ham videolar `.gitignore` ile engellenmiştir; depoya **asla** yüklenmez.
 - Tüm oyuncular `P01`, `P02` gibi anonim kimlikler ve rıza kodu ile tutulur.
 - Kalibrasyon yüzdeliği yetenek ölçüsü değil, **kinematik imza benzerliği kalibrasyon skorudur**.
+
+## Şut İnceleyici için yerel aktarım
+
+İzinli bir serbest atış klibini ve yerel PoseLandmarker `.task` dosyasını kullan. Sol atış için `--shooting-hand L` ver. Üretilen JSON'u ve kaynak videoyu Shotlab'daki **Yerel video ve pose dosyası aç** alanında birlikte seç. Tarayıcı video özetini, görüntü boyutunu ve kare zamanını doğrular.
+
+```bash
+python -m shot_id.pose.review ham_videolar/P01_S1_01.mp4 outputs/P01_S1_01-review.json --clip-id P01_S1_01 --shooting-hand R --model-asset pose_landmarker_full.task --pose-npz outputs/P01_S1_01.npz
+```
+
+JSON görüntü koordinatlarını piksel cinsinden, eksik noktaları `null` olarak taşır. `t_ms` zamanları sıfırdan başlar. Video okuyucu kaynak zamanı veremediğinde tahmin edilen kareler `fallback_frames` içinde belirtilir. Açıların kaynağı MediaPipe world koordinatlarıdır. İşlenmiş iskelet, sol el için kanonik aynalama ve yapılandırmaya göre sabit uzunlukta yeniden örnekleme kullanır. Uzun pose boşluğunda ham kareler incelenebilir ve 13 eklem görünümünde kalite hatası gösterilir. Video ve JSON yerel kalır.
+
+YOLO-Pose'u eklemek için `pip install -e ".[pose-yolo]"` çalıştır ve yukarıdaki komuta elindeki COCO-17 pose ağırlığıyla `--yolo-model /yerel/yol/model-pose.pt` ekle. Birden fazla kişi varsa JSON'daki `seen_track_ids` listesini incele ve `--track-id N` ile yeniden üret. Seçili takip kaybolduğunda kare eksik olarak işaretlenir. İki panel aynı decode edilen kareyi ve eşleşen 13 noktayı kullanır. Sporcu eşlemesi ortak noktaların konumuna dayanır ve belirsiz kareleri işaretler.
+
+[Shotlab](https://basketbol-sut-deneyleri.frizzycoast17.chatgpt.site) · [MediaPipe PoseLandmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) · [Ultralytics Pose](https://docs.ultralytics.com/tasks/pose/)
+
+## Deney kaydını dışa aktar
+
+Gerçek koşu için `--keypoints-dir` ve `--metadata` birlikte gerekir. Sentetik koşuyu `--demo` ile seç. `--report-json` ile oluşan koşu dosyasını **Deneyler** sekmesinde aç. `--source-ref` değerine kendi koşu günlüğünün bağlantısını ver. `--demo-review` sentetik örneklerin ve ST-GCN embedding sıralamasının gösterim dosyasını üretir.
+
+```bash
+python -m shot_id.pipelines.benchmark --demo --epochs 5 --run-ablation --code-ref "$(git rev-parse HEAD)" --source-ref "KOŞU_KAYDI_URL" --report-json outputs/deney.json --demo-review outputs/demo.json
+```
