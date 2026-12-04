@@ -1,20 +1,36 @@
 # Hoca Yönlendirmesi ve Mimari Hizalama
 
-Bu doküman, hocanın sözlü yönlendirmeleri ([transcript-14654-full.txt](../transcript-14654-full.txt), [transcript-14655-full.txt](../transcript-14655-full.txt)) ile teknik proje rehberinin ([Basketbol_Sut_Kimliklendirme_Proje_Rehberi.md](../Basketbol_Sut_Kimliklendirme_Proje_Rehberi.md)) bu depodaki mimariye nasıl dönüştürüldüğünü özetler.
+Bu doküman, hocanın sözlü yönlendirmelerindeki araştırma fikrini bu depodaki basketbol serbest atış prototipine nasıl uyarladığımızı açıklar. Kaynak kayıtlar: [transcript-14654-full.txt](../transcript-14654-full.txt) ve [transcript-14655-full.txt](../transcript-14655-full.txt). Ölçülebilir hedef, sınırlar ve teyit gereken kararlar için [PROJECT_SCOPE.md](PROJECT_SCOPE.md) dosyasına bakın.
 
-## 1. Hocanın Temel Vizyonu
+## 1. Hocanın yönlendirmesi ve proje uyarlaması
 
-1. **Aşama 1 — Postür Takibi, Hareket Kimliklendirme ve Benzer Oyuncu Keşfi (`transcript-14654-full.txt`):**
-   - Belirli bir referans oyuncunun (hocanın verdiği örnek: Cristiano Ronaldo) postürünü ve hareket örüntülerini kimliklendirmek.
-   - Başka videolarda bu referans imzaya benzer mekanik/postür taşıyan **yeni/genç oyuncuları** tespit etmek.
-   - **Projede Uygulama Karşılığı:** Kontrollü ortam avantajı nedeniyle MVP alanı olarak **basketbol serbest atış** seçilmiştir. `src/shot_id/models/stgcn.py` her şutu 64 boyutlu L2-normalize kinematik imzaya çevirir; `src/shot_id/eval/search.py` (`find_similar_shots`, `find_similar_players`) referans oyuncuya en yakın mekaniğe sahip yeni oyuncuları sıralar.
+### Aşama 1 — Spor hareketi ve benzer örüntülerin aranması
 
-2. **Aşama 2 — Yüz Kapalıyken Yürüyüş/Hareket (Gait) ile Kimliklendirme (`transcript-14655-full.txt`):**
-   - Her bireyin yürüyüş ve postür imzası parmak izi gibi ayırt edicidir.
-   - Yüzün kapalı olduğu senaryolarda dahi yürüyüş/hareket üzerinden önceki kimlikle eşleştirme yapmak.
-   - **Projede Uygulama Karşılığı:** Rehber Bölüm 2 ve 11 uyarınca gerçek CCTV üzerinde güvenilir genelleme hâlâ açık araştırma problemidir ve hatalı eşleşme riski yüksektir. Bu nedenle Aşama 2 ayrı bir yol haritası olarak [STAGE2_GAIT_ROADMAP.md](STAGE2_GAIT_ROADMAP.md) içinde planlanır; Aşama 1 MVP sağlamlaşmadan üretime alınmaz.
+İlk kayıtta hoca, Cristiano Ronaldo örneği üzerinden bir sporcunun postür/hareket örüntüsünü tanımayı ve başka videolarda benzer örüntüye sahip, özellikle genç/yeni sporcuları bulmayı anlatıyor. İkinci kayıt da ilk aşamayı benzer özelliğe veya tekniğe sahip futbolcuların araştırılması olarak yineliyor.
 
-## 2. Veri ve Kamera Açısı Stratejisi
+Bu repo, genel futbol örneğini **basketbol serbest atışı** üzerinde kontrollü bir prototipe uyarlıyor. Bu alan seçimi hocanın kaydında verilmiş bir karar değildir; proje tasarımındaki kapsam tercihidir ve danışmanla teyit edilmelidir. Uygulamadaki proxy görev, oyuncu kimliği retrieval'ıdır: aynı oyuncunun farklı oturum ve kamera görünümlerindeki şut kliplerinin iskelet tabanlı kinematik imzalarla sıralanması.
 
-- Ham video uçtan uca modeli yerine **iskelet tabanlı derin öğrenme** (MediaPipe 3D `world_landmarks` → temizleme/normalizasyon → ST-GCN + triplet loss) ve paralel **DTW baseline** kullanılır.
-- Eğitim yalnızca eğitim oturumları üzerinde **sentetik Y-ekseni döndürme** (`src/shot_id/data/augment.py`) ile yapılır; gerçek çok açılı kayıtlar yalnızca sızıntısız **cross-view test** (`src/shot_id/data/splits.py`, `src/shot_id/eval/metrics.py`) için ayrılır.
+Retrieval başarısı, sistemin oyuncu yeteneğini, teknik kalitesini veya farklı sporcular arasında gerçek beceri eşitliğini ölçtüğünü kanıtlamaz. Benzerlik sonucu yalnızca tanımlı veri ve deney protokolü içinde **kinematik imza benzerliği** olarak yorumlanmalıdır.
+
+### Aşama 2 — Yürüyüş örüntüsüyle arama
+
+İkinci kayıtta hoca, yürüyüş ve hareket örüntülerinden yüzün görünmediği durumlarda kişiyi arama fikrini açıkça sonraki geliştirme aşamasına koyuyor. Bu fikir basketbol Aşama 1'in kabul edilmiş başarısı veya mevcut sistem özelliği değildir. Ayrı bir veri seti, protokol, etik/hukuki inceleme ve danışman kararı gerektiren gelecek araştırma yönü olarak tutulur; mevcut repo gerçek CCTV veya adli kimlik tespiti iddiasında bulunmaz.
+
+## 2. Mevcut teknik karşılık
+
+- Pose hattı: MediaPipe landmark çıkarımı ve anonim keypoint dizileri.
+- Derin yöntem: 13-eklemli ST-GCN benzeri encoder ve triplet loss.
+- Baseline: eklem açıları üzerinde DTW.
+- Değerlendirme: oturum temelli train/test ayrımı, farklı oturum ve kamera görünümü üzerinden probe-gallery retrieval.
+- Shortcut kontrolü: normalize_bones açık/kapalı karşılaştırması.
+- Raporlama: Rank-1, mAP, chance level ve geçerli sorgu sayısı birlikte verilir; sentetik demo sonuçları gerçek veri sonucu olarak sunulmaz.
+
+## 3. Danışmanla netleştirilecek kararlar
+
+1. Futbolcu örneği yerine basketbol serbest atışına odaklanan kontrollü prototip kabul ediliyor mu?
+2. Oyuncu kimliği retrieval'ı ilk aşamanın kabul edilebilir ölçülebilir proxy görevi mi?
+3. “Benzer teknik/özellik” için yalnızca kinematik imza benzerliği raporlamak yeterli mi; performans/başarı iddiası bekleniyor mu?
+4. Kendi çekilen çok açılı veri ve kullanılan anonimleştirme/izin planı uygun mu?
+5. Yürüyüşle arama fikri, Aşama 1 tamamlanıp ayrı etik ve veri planı onaylandıktan sonra ele alınabilir mi?
+
+Bu kararlar danışman tarafından yanıtlanmadıkça öneri niteliğinde kalır.

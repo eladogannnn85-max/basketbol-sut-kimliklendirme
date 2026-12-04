@@ -37,3 +37,16 @@ Bu dosya, sistem üzerinde yapılan her güncellemeden sonra `self-critique-revi
   - ST-GCN (5 epoch): `Rank-1 = 0.667`, `mAP = 0.770`
   - Bone-Length Ablation (`normalize_bones=True`, 5 epoch): `Rank-1 = 0.639`, `mAP = 0.764`
   - *Öz-Eleştiri Notu:* Sentetik demo üzerinde 5 epoch eğitimde derin model DTW baseline'ı geçmemiştir; bu sonuç dürüstçe kayıt altına alınmıştır ve gerçek video verisiyle (`pose_landmarker_*.task` modeliyle) yeniden ölçülmelidir.
+
+---
+
+## Kayıt #3 — Hoca Yönlendirmesinin Ölçülebilir Aşama 1 Kapsamına Çevrilmesi
+- **Tarih:** 2026-12-04
+- **Denetçi:** Self-critique reviewer (transkript, kapsam ve dokümantasyon incelemesi)
+- **Değişiklik kapsamı:** docs/PROJECT_SCOPE.md eklendi; docs/INSTRUCTOR_ALIGNMENT.md güncellendi.
+- **Bulgular:**
+  1. **[WARNING] Spor alanı kayıttan farklı:** Hoca kayıtlarında futbolcu örneği geçerken depo basketbol serbest atışı kullanıyor. Bu uyarlama hoca kararı gibi görünebilirdi. **Düzeltme:** Metinlerde basketbol/serbest atış tercihi açıkça repo tasarımı olarak işaretlendi ve danışmana teyit sorusu eklendi.
+  2. **[WARNING] Benzerlik, yetenek iddiasına kayabilir:** Kayıttaki “aynı teknik yeti” ifadesi ölçülmüş yetenek metriği tanımlamıyor; kimlik retrieval'ı da tek başına beceri eşitliğini kanıtlamaz. **Düzeltme:** Görev kinematik imza benzerliğinin retrieval proxy'si olarak tanımlandı; yetenek, kalite ve potansiyel iddiaları kapsam dışı bırakıldı.
+  3. **[WARNING] Gait/CCTV fikri erken aşamaya karışabilir:** İkinci kayıt bu fikri sonraki aşama olarak ayırıyor ve hassas kimliklendirme kullanımına değiniyor. **Düzeltme:** Aşama 2 mevcut özellik veya kanıt gibi sunulmadı; ayrı veri, protokol, etik/hukuki inceleme ve danışman kararı gerektirdiği yazıldı.
+- **Dürüst raporlama:** Bu değişiklikler yalnızca dokümantasyondur. Bu commit kapsamında kod, veri, model ya da deney metrikleri değiştirilmedi; çalışma zamanı testi veya benchmark çalıştırılmadı.
+- **Kalan karar:** Danışman basketbol serbest atışı uyarlamasını ve oyuncu kimliği retrieval'ının kabul edilebilir proxy görev oluşunu teyit etmelidir.
