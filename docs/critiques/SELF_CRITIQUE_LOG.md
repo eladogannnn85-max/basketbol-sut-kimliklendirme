@@ -50,3 +50,14 @@ Bu dosya, sistem üzerinde yapılan her güncellemeden sonra `self-critique-revi
   3. **[WARNING] Gait/CCTV fikri erken aşamaya karışabilir:** İkinci kayıt bu fikri sonraki aşama olarak ayırıyor ve hassas kimliklendirme kullanımına değiniyor. **Düzeltme:** Aşama 2 mevcut özellik veya kanıt gibi sunulmadı; ayrı veri, protokol, etik/hukuki inceleme ve danışman kararı gerektirdiği yazıldı.
 - **Dürüst raporlama:** Bu değişiklikler yalnızca dokümantasyondur. Bu commit kapsamında kod, veri, model ya da deney metrikleri değiştirilmedi; çalışma zamanı testi veya benchmark çalıştırılmadı.
 - **Kalan karar:** Danışman basketbol serbest atışı uyarlamasını ve oyuncu kimliği retrieval'ının kabul edilebilir proxy görev oluşunu teyit etmelidir.
+
+---
+
+## Kayıt #4 — Maskeleme Sonrası Sorgu-Bazlı Şans Seviyesi
+- **Tarih:** 2026-12-04
+- **Denetçi:** Self-critique reviewer (retrieval metrikleri ve protokol tutarlılığı incelemesi)
+- **Değişiklik kapsamı:** src/shot_id/eval/metrics.py ve docs/PROJECT_SCOPE.md güncellendi.
+- **Bulgu:** **[WARNING]** Cross-view/oturum/şut filtrelerinden sonra bazı oyuncular belirli bir sorgunun galerisinde hiç kalmayabilir. Şans seviyesini maske öncesi galeri kimliklerinin tamamından hesaplamak, gerçek aday kimlik sayısını fazla sayıp rastgele sınıf tahmin olasılığını düşük gösterebilir.
+- **Düzeltme:** Geçerli her sorgu için maskeleme sonrası erişilebilir farklı galeri oyuncuları sayılıyor; chance level bu sorgu için 1 / aday oyuncu sayısı, rapor değeri ise değerlendirilen sorgular üzerindeki ortalama olarak tanımlandı. Proje kapsam dokümanı da aynı tanımı kullanıyor.
+- **Sızıntı ve ablation kontrolü:** Train/test ayırma, shot_id maskelemesi, model ve normalize_bones ayarları değiştirilmedi. Bu metrik düzeltmesi yeni bir deney sonucu değildir.
+- **Doğrulama:** Kod ve doküman statik olarak incelendi. Bu commit kapsamında pytest veya benchmark çalıştırılmadı; çalışma zamanı doğrulaması yapılmış gibi raporlanmamalıdır.

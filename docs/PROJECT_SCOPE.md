@@ -26,7 +26,7 @@ Bu soruların yanıtı ancak gerçek, izinli ve yeterli keypoint verisi üzerind
 - Veri birimi: klip; player_id, benzersiz oyuncu içi session_id, camera_view, shot_id, FPS ve kaynak bilgisiyle etiketlenir.
 - Bölme: klip rastgele bölünmez; eğitim ve test oturumları ayrılır. Aynı şutun kamera görünümleri iki bölmeye dağılmaz.
 - Karşılaştırma: DTW ve derin model aynı test sorgularını, galeri örneklerini, oturum/şut maskelemesini ve cross-view kuralını kullanır.
-- Ölçütler: Rank-1, mAP, chance level (1 / galeri oyuncu sayısı) ve değerlendirilen sorgu sayısı birlikte raporlanır.
+- Ölçütler: Rank-1, mAP, chance level ve değerlendirilen sorgu sayısı birlikte raporlanır. Chance level, her sorguda oturum/şut/görünüm maskelemesi sonrası kalan farklı galeri oyuncuları için 1 / oyuncu sayısı olarak hesaplanır; raporda geçerli sorguların ortalaması kullanılır.
 - Ablation: kemik uzunluğu normalizasyonu açık/kapalı koşulları karşılaştırılır; diğer protokol ayarları sabit tutulur.
 - Kamera artırımı: kanonik hizalama ile rastgele Y-ekseni döndürme aynı hatta eşzamanlı açılmaz.
 

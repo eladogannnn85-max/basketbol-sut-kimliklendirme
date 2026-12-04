@@ -62,6 +62,9 @@ def evaluate_probe_gallery(
 ) -> RetrievalReport:
     """Sorgu x Galeri mesafe matrisi üzerinde sızıntısız Rank-1, mAP ve şans seviyesi hesaplar.
 
+    Şans seviyesi, her sorgunun maskeleme sonrası erişebildiği farklı galeri kimlikleri
+    için hesaplanır ve değerlendirilen sorgular üzerinden ortalanır.
+
     Maskeleme kuralları (Bölüm 6):
         1. Aynı oturumdaki (query_groups[q] == gallery_groups) galeri örnekleri elenir.
         2. Cross-view aktifse aynı kamera açısındaki örnekler elenir.
@@ -99,6 +102,7 @@ def evaluate_probe_gallery(
 
     hits: list[bool] = []
     aps: list[float] = []
+    query_chances: list[float] = []
 
     for q in range(len(q_lbl)):
         valid = g_grp != q_grp[q]
@@ -110,6 +114,11 @@ def evaluate_probe_gallery(
         same_player = g_lbl == q_lbl[q]
         if not np.any(valid & same_player):
             continue
+
+        eligible_players = np.unique(g_lbl[valid])
+        if len(eligible_players) == 0:
+            continue
+        query_chances.append(1.0 / float(len(eligible_players)))
 
         gallery_indices = np.where(valid)[0]
         gallery_dists = dist_qg[q, gallery_indices]
@@ -124,7 +133,7 @@ def evaluate_probe_gallery(
     return RetrievalReport(
         rank1=float(np.mean(hits)) if hits else float("nan"),
         map_score=float(np.mean(aps)) if aps else float("nan"),
-        chance_level=chance_level(g_lbl),
+        chance_level=float(np.mean(query_chances)) if query_chances else float("nan"),
         num_queries=len(hits),
         num_players=n_players,
         cross_view=q_vw is not None,
