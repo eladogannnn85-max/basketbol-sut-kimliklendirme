@@ -18,6 +18,8 @@ class RetrievalReport:
     num_queries: int
     num_players: int
     cross_view: bool
+    num_skipped_queries: int = 0
+    players_without_valid_queries: tuple[str, ...] = ()
 
 
 def chance_level(labels: Sequence) -> float:
@@ -103,13 +105,15 @@ def evaluate_probe_gallery(
     hits: list[bool] = []
     aps: list[float] = []
     query_chances: list[float] = []
+    evaluated_players: set[str] = set()
 
     for q in range(len(q_lbl)):
         valid = g_grp != q_grp[q]
         if q_vw is not None and g_vw is not None:
             valid &= g_vw != q_vw[q]
         if q_shots is not None and g_shots is not None and str(q_shots[q]):
-            valid &= g_shots != q_shots[q]
+            same_player_same_shot = (g_lbl == q_lbl[q]) & (g_shots == q_shots[q])
+            valid &= ~same_player_same_shot
 
         same_player = g_lbl == q_lbl[q]
         if not np.any(valid & same_player):
@@ -119,6 +123,7 @@ def evaluate_probe_gallery(
         if len(eligible_players) == 0:
             continue
         query_chances.append(1.0 / float(len(eligible_players)))
+        evaluated_players.add(str(q_lbl[q]))
 
         gallery_indices = np.where(valid)[0]
         gallery_dists = dist_qg[q, gallery_indices]
@@ -130,6 +135,8 @@ def evaluate_probe_gallery(
         aps.append(_average_precision(relevant))
 
     n_players = len(np.unique(g_lbl))
+    requested_players = {str(label) for label in q_lbl}
+    players_without_valid_queries = tuple(sorted(requested_players - evaluated_players))
     return RetrievalReport(
         rank1=float(np.mean(hits)) if hits else float("nan"),
         map_score=float(np.mean(aps)) if aps else float("nan"),
@@ -137,6 +144,8 @@ def evaluate_probe_gallery(
         num_queries=len(hits),
         num_players=n_players,
         cross_view=q_vw is not None,
+        num_skipped_queries=len(q_lbl) - len(hits),
+        players_without_valid_queries=players_without_valid_queries,
     )
 
 

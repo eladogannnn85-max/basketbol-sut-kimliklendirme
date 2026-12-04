@@ -12,6 +12,16 @@ Kontrollü basketbol serbest atışı kliplerinden çıkarılan anonim iskelet d
 
 Bu ölçülebilir proxy görev, sistemin benzer hareket imzalarını ayırt edip edemediğini araştırır. Tek başına “aynı yetenek”, “aynı teknik kalite”, oyuncu potansiyeli veya güvenilir gerçek dünya kimlik tespiti sonucunu vermez.
 
+## Girdi, görev ve çıktı
+
+- **Girdi:** İzin süreci tamamlanmış çekimlerden üretilmiş, anonim kimlik ve oturum üstverisiyle eşlenen pose dizileri. Uygulama video dosyasından keypoint çıkarabilir; ham videolar Git’e eklenmez. Benchmark, `.npz` keypoint dosyalarını ve metadata CSV'yi kullanır.
+- **Görev:** Aynı oyuncunun eğitim oturumundaki galeri şutları ile ayrılmış test oturumundaki sorgu şutlarını, farklı kamera görünümü şartında sıralamak. Bu, mevcut protokolde kapalı-küme kimlik retrieval'ıdır.
+- **Çıktı:** Her sorgu için DTW mesafesine veya derin model embedding mesafesine göre sıralanmış galeri klipleri; toplu değerlendirmede Rank-1, mAP, sorgu-başına maskeleme sonrası chance level, değerlendirilen/atlanan sorgu sayısı ve geçerli sorgusu olmayan oyuncular.
+- **Operasyonel benzerlik:** Bir yöntemin temsilinde daha küçük mesafe, yalnızca o yöntemin ürettiği kinematik imzalar arasında daha yakın sıralama anlamına gelir. Bu mesafe için “aynı teknik” sınıfı ancak bağımsız uzman etiketi veya önceden tanımlanmış teknik ölçütle doğrulanabilir.
+- **Proxy sınırı:** Aynı oyuncu retrieval'ı oturum ve kamera değişince oyuncu imzasının tutarlılığını sınar. Farklı oyuncuların aynı tekniğe/yeteneğe sahip olduğunu doğrulamaz. Depodaki benzer oyuncu arama fonksiyonu, bağımsız teknik benzerliği etiketi olmadan keşif amaçlı sıralama üretir; Aşama 1'in doğrulanmış sonucu gibi raporlanamaz.
+
+Mevcut temsiller kodda 13 eklemli, 3B zaman dizisi ve 64 boyutlu derin embedding; DTW kolunda dirsek/omuz/diz açı zaman serileridir. Bunlar implementasyon ayrıntılarıdır ve hoca tarafından verilmiş bilimsel kararlar olarak sunulmamalıdır.
+
 ## Araştırma soruları
 
 1. Oturum ayrımı korunup sorgu ve galeri arasında kamera görünümü değiştirildiğinde, mevcut iskelet tabanlı derin model oyuncu kimliği retrieval'ında nasıl performans gösterir?
@@ -26,7 +36,7 @@ Bu soruların yanıtı ancak gerçek, izinli ve yeterli keypoint verisi üzerind
 - Veri birimi: klip; player_id, benzersiz oyuncu içi session_id, camera_view, shot_id, FPS ve kaynak bilgisiyle etiketlenir.
 - Bölme: klip rastgele bölünmez; eğitim ve test oturumları ayrılır. Aynı şutun kamera görünümleri iki bölmeye dağılmaz.
 - Karşılaştırma: DTW ve derin model aynı test sorgularını, galeri örneklerini, oturum/şut maskelemesini ve cross-view kuralını kullanır.
-- Ölçütler: Rank-1, mAP, chance level ve değerlendirilen sorgu sayısı birlikte raporlanır. Chance level, her sorguda oturum/şut/görünüm maskelemesi sonrası kalan farklı galeri oyuncuları için 1 / oyuncu sayısı olarak hesaplanır; raporda geçerli sorguların ortalaması kullanılır.
+- Ölçütler: Rank-1, mAP, chance level, değerlendirilen/atlanan sorgu sayısı ve geçerli sorgusu olmayan oyuncular birlikte raporlanır. Chance level, her sorguda oturum/şut/görünüm maskelemesi sonrası kalan farklı galeri oyuncuları için 1 / oyuncu sayısı olarak hesaplanır; raporda geçerli sorguların ortalaması kullanılır. Galeride aynı oyuncu için geçerli örneği olmayan sorgular sessizce başarıya dahil edilmez.
 - Ablation: kemik uzunluğu normalizasyonu açık/kapalı koşulları karşılaştırılır; diğer protokol ayarları sabit tutulur.
 - Kamera artırımı: kanonik hizalama ile rastgele Y-ekseni döndürme aynı hatta eşzamanlı açılmaz.
 

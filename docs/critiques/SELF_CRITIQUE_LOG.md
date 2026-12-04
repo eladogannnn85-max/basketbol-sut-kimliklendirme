@@ -61,3 +61,17 @@ Bu dosya, sistem üzerinde yapılan her güncellemeden sonra `self-critique-revi
 - **Düzeltme:** Geçerli her sorgu için maskeleme sonrası erişilebilir farklı galeri oyuncuları sayılıyor; chance level bu sorgu için 1 / aday oyuncu sayısı, rapor değeri ise değerlendirilen sorgular üzerindeki ortalama olarak tanımlandı. Proje kapsam dokümanı da aynı tanımı kullanıyor.
 - **Sızıntı ve ablation kontrolü:** Train/test ayırma, shot_id maskelemesi, model ve normalize_bones ayarları değiştirilmedi. Bu metrik düzeltmesi yeni bir deney sonucu değildir.
 - **Doğrulama:** Kod ve doküman statik olarak incelendi. Bu commit kapsamında pytest veya benchmark çalıştırılmadı; çalışma zamanı doğrulaması yapılmış gibi raporlanmamalıdır.
+
+---
+
+## Kayıt #5 — Aşama 1 Veri Sözleşmesi ve Değerlendirme Protokolü
+- **Tarih:** 2026-12-04
+- **Denetçi:** Evaluation & Leakage Auditor ve Self-Critique Reviewer (metadata, split, retrieval ve raporlama incelemesi)
+- **Değişiklik kapsamı:** metadata doğrulaması, oyuncu-kapsamlı shot anahtarları, probe-gallery maskesi, geçersiz sorgu raporlaması, ilgili testler ve veri/proje dokümantasyonu.
+- **Bulgular ve düzeltmeler:**
+  1. **[WARNING] Zorunlu protokol alanları eksik/geçersiz kalabiliyordu:** shooting_hand, shot_id ve consent_code sütunları yokken varsayılan/boş değerlerle devam edilebiliyor; boş kamera görünümü ve kaynak da kabul ediliyordu. **Düzeltme:** Tüm veri sözleşmesi alanları zorunlu hale getirildi; P-kodlu anonim oyuncu kimliği, atış eli, sonlu pozitif FPS, boş olmayan oturum/görünüm/şut/kaynak/izin referansı denetleniyor. Aynı oyuncu/shot_id'nin birden fazla oturuma atanması reddediliyor.
+  2. **[WARNING] Yerel shot numarası oyuncular arasında çakışabiliyordu:** split denetimi ve evaluator shot_id'yi küresel kimlik sayıyordu; örneğin her oyuncuda shot_01 kullanımı yanlış sızıntı alarmına veya başka oyuncunun galeri örneğinin elenmesine neden olabilirdi. **Düzeltme:** bölmede shot ID oyuncu kimliğiyle kapsamlandırıldı; probe-gallery maskesi yalnızca aynı oyuncunun aynı shot_id kliplerini eliyor.
+  3. **[CRITICAL] Geçerli sorgusu olmayan oyuncuların kapsam dışı kalması sessiz olabiliyordu:** evaluator geçerli pozitif galeri eşleşmesi olmayan sorguları atlıyor, fakat atlananları veya hiç geçerli sorgusu olmayan oyuncuları raporlamıyordu. **Düzeltme:** RetrievalReport atlanan sorgu sayısını ve geçerli sorgusu olmayan oyuncuları taşıyor; self-critique bu oyuncu kapsamı eksikliğini CRITICAL, kısmi sorgu atlamasını WARNING olarak bildiriyor. Boş değerlendirme NaN/0 sorgu olarak kalıyor ve kritik denetimden geçemiyor.
+  4. **[INFO] Ham video koruması:** .gitignore ham video uzantılarını ve .npz keypoint dosyalarını zaten dışlıyor; koruma doğrulandı. README, izin referansının kimlik eşlemesini veya izin belgesini Git'e koymaması gerektiğini açıklıyor.
+- **Sızıntı/ablation kontrolü:** Oturum bazlı ayırma korunuyor. normalize_bones, model, eğitim veya deney metrikleri değiştirilmedi; bu düzeltme yeni bir deney sonucu üretmiyor.
+- **Doğrulama:** `python -m pytest -q` sonucu: **26 passed**. `python -m compileall -q src tests` ve `git diff --check` başarılı. Pytest eklentisinden bir deprecation uyarısı görüldü. Demo testi sentetik veri kontrolüdür; bu güncellemeden gerçek veri performans metriği çıkarılmadı.

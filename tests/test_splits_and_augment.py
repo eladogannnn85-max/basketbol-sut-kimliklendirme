@@ -7,6 +7,7 @@ from shot_id.config import AugmentationConfig, load_config
 from shot_id.data.augment import canonical_align_y, random_view, rotate_y
 from shot_id.data.splits import (
     DataLeakageError,
+    effective_shot_keys,
     effective_session_keys,
     make_session_splits,
     validate_no_session_leakage,
@@ -20,6 +21,22 @@ def test_session_splits_handles_shared_session_labels_across_players():
     eff = effective_session_keys(players, sessions)
     assert len({eff[i] for i in train_idx} & {eff[i] for i in test_idx}) == 0
     assert len(train_idx) == 2 and len(test_idx) == 2
+
+
+def test_session_splits_scopes_reused_shot_numbers_by_player():
+    players = ["P01", "P01", "P02", "P02"]
+    sessions = ["S1", "S2", "S1", "S2"]
+    shots = ["shot_1", "shot_2", "shot_1", "shot_2"]
+    train_idx, test_idx = make_session_splits(
+        players, sessions, shot_ids=shots, test_ratio=0.5, seed=7
+    )
+    scoped = effective_shot_keys(players, shots)
+    assert len({scoped[i] for i in train_idx} & {scoped[i] for i in test_idx}) == 0
+
+
+def test_effective_shot_keys_checks_lengths():
+    with pytest.raises(ValueError):
+        effective_shot_keys(["P01"], [])
 
 
 def test_validate_no_session_leakage_detects_session_and_shot_overlap():

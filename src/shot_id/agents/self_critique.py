@@ -61,6 +61,7 @@ class SelfCritiqueReport:
 
 
 def _check_report_validity(name: str, report: RetrievalReport, findings: list[CritiqueFinding]) -> bool:
+    valid = True
     if report.num_queries == 0 or not math.isfinite(report.rank1) or not math.isfinite(report.map_score):
         findings.append(
             CritiqueFinding(
@@ -73,8 +74,33 @@ def _check_report_validity(name: str, report: RetrievalReport, findings: list[Cr
                 recommendation="Sorgu-galeri eşleşmesini ve oturum/açı maskelemesini kontrol edin.",
             )
         )
-        return False
-    return True
+        valid = False
+    if report.players_without_valid_queries:
+        findings.append(
+            CritiqueFinding(
+                severity="CRITICAL",
+                category="missing_player_coverage",
+                message=(
+                    f"{name} değerlendirmesinde geçerli sorgusu olmayan oyuncular var: "
+                    f"{', '.join(report.players_without_valid_queries)}. "
+                    f"Atlanan sorgu={report.num_skipped_queries}."
+                ),
+                recommendation=(
+                    "Her sorgu oyuncusu için maskeleme sonrası aynı oyuncuya ait galeri örneği "
+                    "sağlayın veya protokolü geçersiz/eksik olarak raporlayın."
+                ),
+            )
+        )
+    elif report.num_skipped_queries:
+        findings.append(
+            CritiqueFinding(
+                severity="WARNING",
+                category="skipped_queries",
+                message=f"{name} değerlendirmesinde {report.num_skipped_queries} sorgu geçerli eşleşme bulamadığı için atlandı.",
+                recommendation="Atlanan sorgu oranını raporlayın ve oturum, görünüm, shot_id filtrelerini inceleyin.",
+            )
+        )
+    return valid
 
 
 def run_self_critique(ctx: ExperimentAuditContext) -> SelfCritiqueReport:

@@ -23,13 +23,23 @@ def effective_session_keys(
     return [f"{p}::{s}" for p, s in zip(player_ids, session_ids)]
 
 
+def effective_shot_keys(
+    player_ids: Sequence[str],
+    shot_ids: Sequence[str],
+) -> list[str]:
+    """Scope shot IDs by player so per-player shot numbering cannot collide."""
+    if len(player_ids) != len(shot_ids):
+        raise ValueError("player_ids ve shot_ids uzunlukları eşit olmalıdır.")
+    return [f"{p}::{shot}" if shot else "" for p, shot in zip(player_ids, shot_ids)]
+
+
 def validate_no_session_leakage(
     train_sessions: Sequence[str],
     test_sessions: Sequence[str],
     train_shot_ids: Sequence[str] | None = None,
     test_shot_ids: Sequence[str] | None = None,
 ) -> None:
-    """Eğitim ve test oturumlarının (ve varsa shot_id'lerin) tamamen ayrık olduğunu doğrular."""
+    """Eğitim/test oturumlarının ve kapsamlandırılmış (oyuncu::shot_id) şutların ayrık olduğunu doğrular."""
     overlap = set(train_sessions) & set(test_sessions)
     if overlap:
         raise DataLeakageError(
@@ -94,8 +104,9 @@ def make_session_splits(
     train_idx = np.array([i for i, s in enumerate(eff_sessions) if s in train_sess_set], dtype=np.int64)
     test_idx = np.array([i for i, s in enumerate(eff_sessions) if s in test_sess_set], dtype=np.int64)
 
-    tr_shots = [shot_ids[i] for i in train_idx] if shot_ids is not None else None
-    te_shots = [shot_ids[i] for i in test_idx] if shot_ids is not None else None
+    scoped_shots = effective_shot_keys(player_ids, shot_ids) if shot_ids is not None else None
+    tr_shots = [scoped_shots[i] for i in train_idx] if scoped_shots is not None else None
+    te_shots = [scoped_shots[i] for i in test_idx] if scoped_shots is not None else None
     validate_no_session_leakage(
         [eff_sessions[i] for i in train_idx],
         [eff_sessions[i] for i in test_idx],

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import math
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,7 +14,10 @@ REQUIRED_COLUMNS = (
     "session_id",
     "camera_view",
     "fps",
+    "shooting_hand",
+    "shot_id",
     "source",
+    "consent_code",
 )
 
 
@@ -27,9 +31,17 @@ class ClipRecord:
     camera_view: str
     fps: float
     source: str
-    shooting_hand: str = "R"
-    shot_id: str = ""
-    consent_code: str = ""
+    shooting_hand: str
+    shot_id: str
+    consent_code: str
+
+
+def _required_text(row: dict[str, str | None], column: str, line_number: int) -> str:
+    """Return a non-empty CSV value or raise a row-specific schema error."""
+    value = (row.get(column) or "").strip()
+    if not value:
+        raise ValueError(f"Zorunlu '{column}' alanı boş (CSV satırı {line_number}).")
+    return value
 
 
 def load_metadata(csv_path: str | Path) -> list[ClipRecord]:
@@ -44,18 +56,22 @@ def load_metadata(csv_path: str | Path) -> list[ClipRecord]:
             raise ValueError(f"Eksik metadata sütunları: {missing}")
 
         records: list[ClipRecord] = []
-        for row in reader:
+        for line_number, row in enumerate(reader, start=2):
+            try:
+                fps = float(_required_text(row, "fps", line_number))
+            except ValueError as exc:
+                raise ValueError(f"Geçersiz fps (CSV satırı {line_number}): {exc}") from exc
             records.append(
                 ClipRecord(
-                    clip_id=row["clip_id"].strip(),
-                    player_id=row["player_id"].strip(),
-                    session_id=row["session_id"].strip(),
-                    camera_view=row["camera_view"].strip(),
-                    fps=float(row["fps"]),
-                    source=row["source"].strip(),
-                    shooting_hand=(row.get("shooting_hand") or "R").strip().upper(),
-                    shot_id=(row.get("shot_id") or "").strip(),
-                    consent_code=(row.get("consent_code") or "").strip(),
+                    clip_id=_required_text(row, "clip_id", line_number),
+                    player_id=_required_text(row, "player_id", line_number).upper(),
+                    session_id=_required_text(row, "session_id", line_number),
+                    camera_view=_required_text(row, "camera_view", line_number),
+                    fps=fps,
+                    source=_required_text(row, "source", line_number),
+                    shooting_hand=_required_text(row, "shooting_hand", line_number).upper(),
+                    shot_id=_required_text(row, "shot_id", line_number),
+                    consent_code=_required_text(row, "consent_code", line_number),
                 )
             )
     validate_metadata(records)
@@ -63,13 +79,28 @@ def load_metadata(csv_path: str | Path) -> list[ClipRecord]:
 
 
 def validate_metadata(records: list[ClipRecord]) -> None:
-    """Tekil clip_id, geçerli atış kolu, sonlu fps ve temel tutarlılığı doğrular."""
+    """Anonim oyuncu kodu, zorunlu alanlar, benzersiz klip ve shot/session tutarlılığını doğrular."""
     if not records:
         raise ValueError("Metadata içinde hiç kayıt yok.")
     seen_ids: set[str] = set()
     for rec in records:
-        if not rec.clip_id or not rec.player_id or not rec.session_id:
-            raise ValueError(f"Boş kimlik alanı içeren kayıt: {rec}")
+        required_values = {
+            "clip_id": rec.clip_id,
+            "player_id": rec.player_id,
+            "session_id": rec.session_id,
+            "camera_view": rec.camera_view,
+            "shooting_hand": rec.shooting_hand,
+            "shot_id": rec.shot_id,
+            "source": rec.source,
+            "consent_code": rec.consent_code,
+        }
+        empty = [name for name, value in required_values.items() if not value.strip()]
+        if empty:
+            raise ValueError(f"Zorunlu metadata alanları boş ({', '.join(empty)}): {rec.clip_id!r}")
+        if re.fullmatch(r"P\d+", rec.player_id) is None:
+            raise ValueError(
+                f"player_id anonim P-kod biçiminde olmalıdır (ör. P01): {rec.player_id!r}"
+            )
         if rec.clip_id in seen_ids:
             raise ValueError(f"Yinelenen clip_id: {rec.clip_id}")
         seen_ids.add(rec.clip_id)
@@ -77,3 +108,13 @@ def validate_metadata(records: list[ClipRecord]) -> None:
             raise ValueError(f"Geçersiz shooting_hand ({rec.shooting_hand}): {rec.clip_id}")
         if not math.isfinite(rec.fps) or rec.fps <= 0.0:
             raise ValueError(f"Geçersiz fps ({rec.fps}): {rec.clip_id}")
+
+    shot_sessions: dict[tuple[str, str], str] = {}
+    for rec in records:
+        key = (rec.player_id, rec.shot_id)
+        previous_session = shot_sessions.setdefault(key, rec.session_id)
+        if previous_session != rec.session_id:
+            raise ValueError(
+                f"Aynı oyuncu/shot_id farklı session_id değerlerinde bulundu: "
+                f"{rec.player_id}/{rec.shot_id} ({previous_session}, {rec.session_id})."
+            )
