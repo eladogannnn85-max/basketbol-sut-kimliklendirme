@@ -40,3 +40,7 @@ htmlcov/
 Thumbs.db
 .vscode/
 .idea/
+
+# Locally generated browser demo payloads
+/web/review-demo.json
+/web/review-runs.json

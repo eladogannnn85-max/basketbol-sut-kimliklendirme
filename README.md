@@ -1,98 +1,117 @@
-# Basketbol Şut Biyomekaniği ve Hareket Kimliklendirme
+# Shotlab
 
-Türksat dijital yayın ve görüntü işleme akademi vizyonu çerçevesinde, hocanın sözlü yönlendirmeleri ([transcript-14654-full.txt](transcript-14654-full.txt), [transcript-14655-full.txt](transcript-14655-full.txt)) ve [Basketbol_Sut_Kimliklendirme_Proje_Rehberi.md](Basketbol_Sut_Kimliklendirme_Proje_Rehberi.md) rehberi üzerine kurulmuş **çok-ajanlı (multi-agent)** ve **öz-eleştirel** iskelet projesi.
+Basketbol serbest atışlarını 3B iskelet ve eklem açıları üzerinden inceleyen bir araştırma projesi. Shotlab yerel videodan poz çıkarır, şutları kinematik benzerliğe göre karşılaştırır ve sonuçları tarayıcıda gösterir.
 
-## Proje Mimarisi
+**Araştırma sorusu** — Bir referans sporcunun serbest atış imzası, diğer sporcuların şutlarını bağımsız antrenörlerin benzerlik sırasına ne kadar yakın sıralayabilir?
 
-```text
-Video -> MediaPipe 2D/3D Pose (.npz)
-      -> NaN Doldurma + Savitzky-Golay + Zaman Normalizasyonu
-      ├── DTW Baseline (Dirsek / Omuz / Diz Açıları)
-      └── ST-GCN SkeletonEncoder + Batch-Hard Triplet Loss (+ Sentetik Y-Döndürme)
-             -> Oturum-Bazlı Sızıntısız Cross-View Retrieval (Rank-1, mAP, Şans Seviyesi)
-             -> Benzer Oyuncu Keşfi & Percentile Skor Kalibrasyonu
-             -> Otomatik Öz-Eleştiri Denetçisi (Self-Critique Auditor)
+[Hızlı başlangıç](#hızlı-başlangıç) · [Yerel arayüz](#yerel-arayüz) · [Gerçek veri](#gerçek-veriyle-çalışma) · [Yol haritası](docs/ROADMAP.md)
+
+## Proje durumu
+
+| Akış | Mevcut durum |
+|---|---|
+| **Şut İnceleyici** | Video ile pose verisini zaman, görüntü boyutu ve dosya özeti üzerinden eşler. MediaPipe ve isteğe bağlı YOLO-Pose katmanlarını yerelde gösterir. |
+| **SPL 3B aktarımı** | 30 ve 60 FPS oturumlarından dört gerçek kayıt 13 eklemli iskelet ve açı DTW hattında işlendi. Dönüşüm, kaynak özeti ve sonuçlar [SPL deney kaydında](docs/SPL_FREE_THROW.md). |
+| **Aynı sporcuyu geri bulma** | Oturum ve kamera ayrımlı DTW/ST-GCN protokolü, Rank-1, mAP ve uygun galeriye bağlı şans düzeyiyle çalışıyor. Uçtan uca ölçüm sentetik demo verisiyle doğrulandı. |
+| **Antrenör sırasıyla uyum** | CSV şablonları ve nDCG@5, Spearman ρ, Kendall τ-b hesapları hazır. İlk gerçek pilot için izinli klipler ve bağımsız antrenör puanları bekleniyor. |
+
+## Mimari
+
+```mermaid
+flowchart TD
+    V["İzinli yerel video"] --> P["MediaPipe Pose"]
+    S["SPL 3B serbest atış JSON"] --> C["SPL dönüştürücü"]
+    P --> Q["Eklem eşleme ve kalite kontrolü"]
+    C --> Q
+    Q --> A["Dirsek, omuz ve diz açıları"]
+    Q --> G["13 eklemli iskelet"]
+    A --> D["DTW mesafesi"]
+    G -->|Doğrulanmış metadata| N["ST-GCN gömümü"]
+    D --> E["Deney ve sıralama"]
+    N --> E
+    E -->|Benchmark koşu kaydı| W["Şut İnceleyici ve Deneyler"]
+    P -->|Video ile eşleşen pose JSON| W
 ```
 
-## Klasör Yapısı
+SPL ile doğrulanan akış 3B iskelet hazırlama ve açı DTW karşılaştırmasıdır. Model eğitimi ve oturumlar arası geri bulma, doğrulanmış oturum, görüş ve atış eli bilgisi olan veri gerektirir. Teknik benzerlik skorları hareket biçimini ifade eder.
 
-- `src/shot_id/pose/`: MediaPipe Pose ile `.npz` keypoint çıkarma ve sol/sağ el yatay ayna hizalaması
-- `src/shot_id/features/`: Eklem açıları, NaN interpolasyonu, Savitzky-Golay filtresi, kemik uzunluğu normalizasyonu
-- `src/shot_id/data/`: `metadata.csv` doğrulama, **oturum bazlı sızıntısız bölme**, sentetik Y-ekseni döndürme, PyTorch Dataset
-- `src/shot_id/models/`: 13-eklemli `SkeletonEncoder` (ST-GCN benzeri) ve `batch_hard_triplet`
-- `src/shot_id/eval/`: Çok kanallı DTW baseline, Rank-1/mAP/şans seviyesi, percentile kalibrasyon, benzer oyuncu arama
-- `src/shot_id/pipelines/`: Eğitim ve DTW vs ST-GCN kıyaslama boru hatları
-- `src/shot_id/agents/`: Programatik bilimsel öz-eleştiri denetçisi (`self_critique.py`)
-- `.agents/skills/` & `AGENTS.md`: Çok-ajanlı çalışma kuralları ve zorunlu güncelleme öz-eleştirisi
-- `docs/`: Hoca vizyonu hizalaması, Aşama 2 gait yol haritası, doğrulama listesi ve öz-eleştiri günlüğü
-- `tests/`: Birim testleri (`pytest`)
+## Hızlı başlangıç
 
-## Hızlı Başlangıç
+Python 3.10 veya üzeri ve Git gerekir. Komutları deponun kök dizininde çalıştır. Sentetik demo CPU üzerinde çalışır ve video girdisi gerektirmez.
 
 ```bash
+git clone https://github.com/eladogannnn85-max/basketbol-sut-kimliklendirme.git
+cd basketbol-sut-kimliklendirme
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
-pytest
 ```
 
-### Örnek Kullanım
+| Ortam | Sanal ortamı etkinleştirme |
+|---|---|
+| Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
+| macOS / Linux | `source .venv/bin/activate` |
 
-1. **Tek videodan pose çıkarma:**
 ```bash
-python -m shot_id.pose.extract ham_videolar/P01_S1_01.mp4 data/keypoints/P01_S1_01.npz
+python -m pip install -e ".[dev]"
+python -m pytest -q
+python -m shot_id.pipelines.benchmark --demo --epochs 5 --run-ablation
 ```
 
-2. **Sentetik demo verisi ile DTW vs ST-GCN + Öz-Eleştiri testi:**
+Benchmark, DTW ve ST-GCN sonuçlarını aynı değerlendirme koşullarında raporlar. `--run-ablation` kemik uzunluğu normalizasyonu açık ve kapalı koşulları karşılaştırır. Varsayılan ayarlar [configs/default.yaml](configs/default.yaml) dosyasındadır.
+
+## Yerel arayüz
+
+`web/` klasöründe Şut İnceleyici, Benzer Şutlar ve Deneyler'in HTML, CSS ve JavaScript kaynakları bulunur. Aşağıdaki komutlar sentetik gösterim verisini üretir ve arayüzü sunar.
+
 ```bash
-python -m shot_id.pipelines.benchmark --demo --epochs 20
+python -m shot_id.pipelines.benchmark --demo --epochs 5 --run-ablation --report-json web/review-runs.json --demo-review web/review-demo.json --code-ref "$(git rev-parse HEAD)" --source-ref "http://localhost:8000/review-runs.json"
+python -m http.server 8000 --bind localhost --directory web
 ```
 
-3. **Gerçek veriyle kıyaslama:**
-```bash
-python -m shot_id.pipelines.benchmark --config configs/default.yaml --keypoints-dir data/keypoints --metadata data/metadata.csv
-```
+Tarayıcıda [localhost:8000](http://localhost:8000) adresini aç. **Şut İnceleyici** sekmesinde kareleri ve açıları incele, **Benzer Şutlar** sekmesinde referans–aday seç, **Deneyler** sekmesinde yöntem ve koşu bilgilerini karşılaştır. Üretilen iki demo JSON'u yerel çıktıdır. [Barındırılan Shotlab](https://basketbol-sut-deneyleri.frizzycoast17.chatgpt.site/) bağlantısı mevcut site erişim kurallarına tabidir.
 
-4. **Pose çıkarma:** Legacy Solutions API kurulumunda model varlığı gerekmez. Tasks-only kurulumunda (ör. önceki doğrulama kaydındaki MediaPipe 1.3.0 ortamı) uyumlu `.task` model dosyasını açıkça verin:
-```bash
-# Tasks API
-python -m shot_id.pose.extract ham_videolar/P01_S1_01.mp4 data/keypoints/P01_S1_01.npz --model-asset /path/to/pose_landmarker.task
-```
+## Gerçek veriyle çalışma
 
-Model varlığı depoda tutulmaz. Gerçek çıkarım öncesi kurulu MediaPipe API'sini ve model varlığını çalışma ortamında doğrulayın.
+### Yerel video
 
-## Etik ve KVKK Notu
-
-- Ham videolar `.gitignore` ile engellenmiştir; depoya **asla** yüklenmez.
-- Tüm oyuncular `P01`, `P02` gibi anonim kimlikler ve rıza kodu ile tutulur.
-- Kalibrasyon yüzdeliği yetenek ölçüsü değil, **kinematik imza benzerliği kalibrasyon skorudur**.
-
-## Şut İnceleyici için yerel aktarım
-
-İzinli bir serbest atış klibini ve yerel PoseLandmarker `.task` dosyasını kullan. Sol atış için `--shooting-hand L` ver. Üretilen JSON'u ve kaynak videoyu Shotlab'daki **Yerel video ve pose dosyası aç** alanında birlikte seç. Tarayıcı video özetini, görüntü boyutunu ve kare zamanını doğrular.
+Aşağıdaki örnekte izinli bir klip, bilinen atış eli ve yerel PoseLandmarker modeli kullanılır. Atış eli solsa `--shooting-hand L` ver. Kurulu MediaPipe paketi Legacy Solutions yolunu sunuyorsa ayrı model dosyası gerekmeyebilir.
 
 ```bash
 python -m shot_id.pose.review ham_videolar/P01_S1_01.mp4 outputs/P01_S1_01-review.json --clip-id P01_S1_01 --shooting-hand R --model-asset pose_landmarker_full.task --pose-npz outputs/P01_S1_01.npz
 ```
 
-JSON görüntü koordinatlarını piksel cinsinden, eksik noktaları `null` olarak taşır. `t_ms` zamanları sıfırdan başlar. Video okuyucu kaynak zamanı veremediğinde tahmin edilen kareler `fallback_frames` içinde belirtilir. Açıların kaynağı MediaPipe world koordinatlarıdır. İşlenmiş iskelet, sol el için kanonik aynalama ve yapılandırmaya göre sabit uzunlukta yeniden örnekleme kullanır. Uzun pose boşluğunda ham kareler incelenebilir ve 13 eklem görünümünde kalite hatası gösterilir. Video ve JSON yerel kalır.
+Arayüzde **Yerel video ve pose dosyası aç** alanına aynı video ve üretilen JSON'u seç. İkinci poz katmanı için `python -m pip install -e ".[pose-yolo]"` çalıştır ve komuta `--yolo-model yol/model-pose.pt` ekle. Birden fazla iz varsa kayıttaki `seen_track_ids` listesinden doğruladığın sporcuyu `--track-id N` ile seç.
 
-YOLO-Pose'u eklemek için `pip install -e ".[pose-yolo]"` çalıştır ve yukarıdaki komuta elindeki COCO-17 pose ağırlığıyla `--yolo-model /yerel/yol/model-pose.pt` ekle. Birden fazla kişi varsa JSON'daki `seen_track_ids` listesini incele ve `--track-id N` ile yeniden üret. Seçili takip kaybolduğunda kare eksik olarak işaretlenir. İki panel aynı decode edilen kareyi ve eşleşen 13 noktayı kullanır. Sporcu eşlemesi ortak noktaların konumuna dayanır ve belirsiz kareleri işaretler.
+### SPL serbest atış verisi
 
-[Shotlab](https://basketbol-sut-deneyleri.frizzycoast17.chatgpt.site) · [MediaPipe PoseLandmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) · [Ultralytics Pose](https://docs.ultralytics.com/tasks/pose/)
+`python -m shot_id.data.spl convert` kaynak JSON'u yerel NPZ biçimine aktarır. `python -m shot_id.data.spl compare` aynı FPS'teki iki kaydı mevcut açı DTW yöntemiyle karşılaştırır. İsteğe bağlı grafik Matplotlib gerektirir. [Kaynak dosyalar, eklem eşlemesi ve çalıştırma komutları](docs/SPL_FREE_THROW.md)
 
-## Deney kaydını dışa aktar
+### Değerlendirme protokolleri
 
-Gerçek koşu için `--keypoints-dir` ve `--metadata` birlikte gerekir. Sentetik koşuyu `--demo` ile seç. `--report-json` ile oluşan koşu dosyasını **Deneyler** sekmesinde aç. `--source-ref` değerine kendi koşu günlüğünün bağlantısını ver. `--demo-review` sentetik örneklerin ve ST-GCN embedding sıralamasının gösterim dosyasını üretir.
+| Araştırma hedefi | Veri ve ölçüm |
+|---|---|
+| **Aynı sporcunun şutlarını geri bulmak** | [Metadata](data/README.md) ile oturum ve kamera ayrımı kurulur. Rank-1, mAP, şans düzeyi ve geçerli sorgu sayısı birlikte raporlanır. |
+| **Başka sporcuları referansa göre sıralamak** | [Antrenör pilotu](data/human_alignment/README.md) beş referans ve referans başına sekiz aday kullanır. Bağımsız puanlara göre nDCG@5, Spearman ρ ve antrenörler arası Kendall τ-b hesaplanır. |
 
 ```bash
-python -m shot_id.pipelines.benchmark --demo --epochs 5 --run-ablation --code-ref "$(git rev-parse HEAD)" --source-ref "KOŞU_KAYDI_URL" --report-json outputs/deney.json --demo-review outputs/demo.json
+python -m shot_id.pipelines.benchmark --config configs/default.yaml --keypoints-dir data/keypoints --metadata data/metadata.csv
 ```
 
-## Antrenör uyumu pilotu
+Yeni sporculara genelleme deneyi, eğitim ve ayardan sporcu düzeyinde ayrılan bir test kümesi gerektirir. Şut isabeti ve antrenör uyumu ancak ilgili saha verisiyle ölçülebilir.
 
-Başka sporcuların şutlarını antrenör puanlarıyla karşılaştırmak için [pilot veri düzeni ve komutlarına](data/human_alignment/README.md) bak. Modül tüm-klip DTW skorları üretebilir ve sabit aday havuzunda yöntemleri nDCG@5, Spearman ve antrenörler arası Kendall τ-b ile raporlar.
+## Depo düzeni
 
-## SPL gerçek 3B serbest atış aktarımı
+| Konum | Sorumluluk |
+|---|---|
+| [src/shot_id/pose](src/shot_id/pose) | Video, model ve tarayıcıya pose aktarımı |
+| [src/shot_id/data](src/shot_id/data) · [features](src/shot_id/features) | Metadata, SPL girişi, oturum ayrımı, normalizasyon ve açı serileri |
+| [src/shot_id/eval](src/shot_id/eval) · [pipelines](src/shot_id/pipelines) | DTW, benzerlik araması, benchmark ve antrenör değerlendirmesi |
+| [web](web) | Derleme adımı gerektirmeyen yerel inceleme arayüzü |
+| [tests](tests) · [docs](docs) | Regresyon testleri, deney sözleşmeleri, araştırma ve öz-eleştiri kayıtları |
 
-SPL serbest atış JSON'larını yerel `.npz` dosyalarına dönüştürüp 13 eklemli iskeleti, üç açı kanalını ve iki anatomik tarafın DTW mesafesini incele. Komutlar, eklem eşlemesi ve gerçek kayıt doğrulaması [SPL aktarım belgesinde](docs/SPL_FREE_THROW.md) yer alır.
+## Geliştirme ve veri kullanımı
+
+Değişiklikleri bir dalda uygula. PR'da amaç, güncellenen giriş noktası, çalıştırılan testler ve varsa deneyde kullanılan veri, ayarlar ve commit yer alsın. Kod veya deney değişikliği sonrası [öz-eleştiri günlüğünü](docs/critiques/SELF_CRITIQUE_LOG.md) güncelle. [Depo kuralları](AGENTS.md) · [Doğrulama kontrol listesi](docs/VERIFICATION_CHECKLIST.md)
+
+Ham videolar, kişi kimlikleri, izin belgeleri ve yerel keypoint çıktıları çalışma ortamında kalır. Anonim kodlar ve [veri şeması](data/README.md) kullanılır. Harici veri setleri kendi kullanım koşullarına tabidir. [Proje kapsamı](docs/PROJECT_SCOPE.md) · [SPL koşulları](docs/SPL_FREE_THROW.md)
+
+**Araştırma belgeleri** — [Danışman hedefleri](docs/INSTRUCTOR_ALIGNMENT.md) · [Kaynaklar ve NotebookLM promptları](docs/RESEARCH_GUIDE.md) · [Geliştirme sırası ve teslim promptları](docs/ROADMAP.md)
