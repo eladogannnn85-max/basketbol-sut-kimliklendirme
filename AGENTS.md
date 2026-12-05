@@ -21,3 +21,14 @@ Sistemde kod, model, veri hattı veya yapılandırma güncellendiğinde şu öz-
 4. **Dürüst Raporlama:** Hiçbir test sonucu, metrik veya donanım çıktısı çalıştırılmadan uydurulmaz; derin model DTW baseline'ı geçemezse bu durum açıkça raporlanır ve şans seviyesi (`1 / oyuncu_sayısı`) her sonuçla birlikte yazılır.
 5. **Etik ve KVKK:** Ham videolar depoya (`git`) yüklenmez; yalnızca anonimleştirilmiş keypoint ve `P01`, `P02` kodlu üst veri kullanılır.
 6. **Kayıt:** Her güncellemeden sonra `self-critique-reviewer` çalıştırılır ve bulgular `docs/critiques/SELF_CRITIQUE_LOG.md` dosyasına eklenir.
+
+## 3. Kıdemli teslim incelemesi
+
+Her GitHub geliştirmesinin uygulama aşamasından sonra, teslimden önce ayrı bir kıdemli inceleme yap. Bu adım kod, model, veri, yapılandırma ve belge değişikliklerine uygulanır. Denetimin derinliğini değişikliğin etkisine göre seç.
+
+1. **Kapsamı doğrula.** İstenen çıktı ve kabul ölçütlerini başlangıç ile bitiş arasındaki diff ve Git durumuyla eşleştir. Mevcut kullanıcı değişikliklerini koru.
+2. **Kendi çözümünü sorgula.** Normal giriş noktasını ve değişiklikten etkilenmesi en olası hata senaryosunu kontrol et. Geriye uyumluluğu, eski verileri, eksik girdileri, yeniden çalıştırmayı, güvenli veri kullanımını ve bakım maliyetini ilgili olduğu ölçüde incele. Shotlab için ikinci bölümdeki bilimsel denetimleri uygula.
+3. **Kanıt ve düzeltme kaydet.** Bulguda önem derecesi, dosya/satır, tetikleyici, kullanıcı etkisi ve düzeltme bulunsun. Kapsam içindeki kritik sorunları düzelt ve ilgili doğrulamayı yeniden çalıştır. Bulguları [öz-eleştiri günlüğüne](docs/critiques/SELF_CRITIQUE_LOG.md) ekle.
+4. **GitHub sonucunu doğrula.** Çalıştırdığın denetimleri ve gerçek sonuçlarını kaydet. Bir PR veya CI koşusu varsa sonucu incelenen HEAD SHA ile eşleştir. Birleştirme veya yayımlama yetki kapsamındaysa ilgili sürümü ve temel kullanıcı akışını doğrula. Yayın veya veri göçü olan çalışmalarda geri alma yolunu kayıt altına al.
+
+Teslimde **hazır, koşullu veya engelli** kararını ver. Kısa özette bulguyu ve düzeltmesini, doğrulama sonucunu ve açık kalan kontrolün etkisini yaz.
