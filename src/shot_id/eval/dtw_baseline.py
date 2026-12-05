@@ -6,6 +6,22 @@ from collections.abc import Sequence
 
 import numpy as np
 
+from shot_id.config import ProjectConfig
+from shot_id.features.angles import angle_features, clean_series, resample_time
+
+
+def prepare_angle_series(world: np.ndarray, cfg: ProjectConfig) -> np.ndarray:
+    """DTW için temizlenmiş ve sabit uzunluğa getirilmiş üç atış açısı."""
+    ang = angle_features(world, side="R", min_vis=cfg.pose.min_visibility)
+    cleaned = clean_series(
+        ang,
+        window=cfg.features.savgol_window,
+        poly=cfg.features.savgol_polyorder,
+        min_valid_frames=cfg.features.min_valid_frames,
+        max_gap_frames=cfg.features.max_interp_gap_frames,
+    )
+    return resample_time(cleaned, length=cfg.features.sequence_length)
+
 
 def dtw_distance(a: np.ndarray, b: np.ndarray) -> float:
     """Çok kanallı DTW mesafesi. a: (n, C), b: (m, C). Yol uzunluğuna normalize edilir."""

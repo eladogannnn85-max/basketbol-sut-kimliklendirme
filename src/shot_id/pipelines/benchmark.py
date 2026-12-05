@@ -19,15 +19,10 @@ from shot_id.config import ProjectConfig, load_config
 from shot_id.data.augment import rotate_y
 from shot_id.data.metadata import load_metadata
 from shot_id.data.splits import effective_session_keys, make_session_splits
-from shot_id.eval.dtw_baseline import pairwise_dtw_distance
+from shot_id.eval.dtw_baseline import pairwise_dtw_distance, prepare_angle_series
 from shot_id.eval.metrics import RetrievalReport, embedding_distance_matrix, evaluate_probe_gallery
 from shot_id.eval.search import find_similar_shots
-from shot_id.features.angles import (
-    angle_features,
-    clean_series,
-    prepare_clip,
-    resample_time,
-)
+from shot_id.features.angles import prepare_clip
 from shot_id.pipelines.train import embed_sequences, train_encoder
 from shot_id.pose.extract import flip_landmarks_horizontal
 from shot_id.pose.review import _demo_clip, write_json
@@ -97,18 +92,6 @@ def _synthetic_demo_dataset(
     return worlds, players, sess_ids, cam_views, shot_ids
 
 
-def _prepare_dtw_series(world: np.ndarray, cfg: ProjectConfig) -> np.ndarray:
-    ang = angle_features(world, side="R", min_vis=cfg.pose.min_visibility)
-    cleaned = clean_series(
-        ang,
-        window=cfg.features.savgol_window,
-        poly=cfg.features.savgol_polyorder,
-        min_valid_frames=cfg.features.min_valid_frames,
-        max_gap_frames=cfg.features.max_interp_gap_frames,
-    )
-    return resample_time(cleaned, length=cfg.features.sequence_length)
-
-
 def run_benchmark(
     cfg: ProjectConfig,
     keypoints_dir: Path | None = None,
@@ -168,8 +151,8 @@ def run_benchmark(
     test_shots = [shot_ids[i] for i in test_idx]
 
     # 1) DTW Baseline (probe=test, gallery=train)
-    dtw_train = [_prepare_dtw_series(worlds[i], cfg) for i in train_idx]
-    dtw_test = [_prepare_dtw_series(worlds[i], cfg) for i in test_idx]
+    dtw_train = [prepare_angle_series(worlds[i], cfg) for i in train_idx]
+    dtw_test = [prepare_angle_series(worlds[i], cfg) for i in test_idx]
     dtw_dist = pairwise_dtw_distance(dtw_test, dtw_train)
     dtw_report = evaluate_probe_gallery(
         dist_qg=dtw_dist,

@@ -88,3 +88,7 @@ Gerçek koşu için `--keypoints-dir` ve `--metadata` birlikte gerekir. Sentetik
 ```bash
 python -m shot_id.pipelines.benchmark --demo --epochs 5 --run-ablation --code-ref "$(git rev-parse HEAD)" --source-ref "KOŞU_KAYDI_URL" --report-json outputs/deney.json --demo-review outputs/demo.json
 ```
+
+## Antrenör uyumu pilotu
+
+Başka sporcuların şutlarını antrenör puanlarıyla karşılaştırmak için [pilot veri düzeni ve komutlarına](data/human_alignment/README.md) bak. Modül tüm-klip DTW skorları üretebilir ve sabit aday havuzunda yöntemleri nDCG@5, Spearman ve antrenörler arası Kendall τ-b ile raporlar.
