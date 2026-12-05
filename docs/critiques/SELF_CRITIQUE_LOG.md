@@ -125,3 +125,11 @@ Bu dosya, sistem üzerinde yapılan her güncellemeden sonra `self-critique-revi
 - **[INFO]** İlk grafikte 3B eksen etiketleri alt panellere taşıyordu. Çakışan etiketler kaldırıldı ve grafik tekrar üretildi. Kaynak ve lisans atfı kaydedildi.
 - **[INFO]** 30 ve 60 FPS'te iki gerçek deneme çifti işlendi. Sonuçlar DTW mesafesi olarak işaretlendi. Eğitim, kamera açısı karşılaştırması ve antrenör değerlendirmesi çalışma kapsamı dışında. Programatik denetimde kritik bulgu çıkmadı. Retrieval, veri azlığı ve kemik uzunluğu ablation uyarıları bu teknik koşu için raporlandı.
 - **Doğrulama** `python -m pytest -q` ile **51 test geçti**. `python -m compileall -q src tests`, kaynak SHA-256, PNG, karışık FPS reddi ve var olan bir NPZ'nin korunması doğrulandı. Ham veri ve grafik Git'e alınmadı.
+
+## Ana dal, README ve yerel arayüz teslimi
+
+- **Tarih** 2026-12-05
+- **[WARNING] Birleştirme çakışması** Ana dal ile SPL dalı günlüğe paralel ekleme yapmıştı. Her iki kayıt da korunarak PR #2 birleştirildi. Şut İnceleyici ve antrenör pilotu commit'lerinin ana dalın geçmişinde olduğu doğrulandı.
+- **[WARNING] Yerel deney kanıtı** Benzer Şutlar, HTTPS dışındaki kaynak bağlantılarını göstermiyordu. `web/review.js` Deneyler ekranıyla eşleşen HTTP/HTTPS kuralını kullanıyor. Yerel benchmark JSON bağlantısı Chromium'da görüldü.
+- **[INFO] Tekrar üretim** Arayüz kaynakları `web/` içinde. Demo JSON'ları README komutuyla üretiliyor ve Git dışında kalıyor. Araştırma rehberi ve geliştirme sırası, SPL aktarımının tamamlandığını ve gerçek antrenör puanlarının beklendiğini yansıtıyor.
+- **Doğrulama** 51 Python testi, JavaScript sözdizimi, 40 yerel doküman bağlantısı ve gerçek SPL çiftinde beklenen mesafe geçti. Sentetik benchmark üç koşu ve 36 geçerli sorgu üretti. Chromium'da kare adımı, oynatma, dört adayın listelenmesi, yan yana karşılaştırma, yerel kaynak bağlantısı, üç deney satırı ve eksik demo bildirimi doğrulandı.

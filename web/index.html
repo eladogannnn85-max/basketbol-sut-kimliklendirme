@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Basketbol şutlarını eşzamanlı iskelet ve eklem açılarıyla inceleyin.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f3f6f7">
+  <title>Shotlab | Basketbol Şut İnceleyici</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="review.css">
+  <script type="module" src="app.js"></script>
+  <script type="module" src="review.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#top" aria-label="Proje ana sayfası">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span><strong>SHOTLAB</strong><small>Basketbol · Hareket kimliklendirme</small></span>
+      </a>
+      <nav class="shot-nav" aria-label="Shotlab bölümleri">
+        <a href="#inceleyici" data-page="review" aria-current="page">Şut İnceleyici</a>
+        <a href="#benzer-sutlar" data-page="similar">Benzer Şutlar</a>
+        <a href="#results" data-page="experiments">Deneyler</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="shell page">
+    <section id="inceleyici" data-view="review" class="review-page" aria-labelledby="review-title">
+      <div class="review-heading">
+        <div>
+          <p class="review-kicker">BASKETBOL ŞUT BİYOMEKANİĞİ</p>
+          <h1 id="review-title" tabindex="-1">Şut İnceleyici</h1>
+        </div>
+        <div class="review-select">
+          <label for="reviewClip">İncelenen klip</label>
+          <select id="reviewClip" disabled><option>Örnek hazırlanıyor…</option></select>
+        </div>
+      </div>
+
+      <div class="review-studio">
+        <div class="review-studio-head">
+          <div class="review-clip-info">
+            <span id="reviewSource" class="source-pill">Sentetik demo</span>
+            <span id="reviewMeta" class="review-meta">Klip yükleniyor…</span>
+          </div>
+          <button id="exitComparison" type="button" class="review-exit" hidden>Adayı kapat</button>
+          <div class="review-modes" role="group" aria-label="İnceleme görünümü">
+            <button type="button" data-display="overlay" aria-pressed="true">Video + pose</button>
+            <button type="button" data-display="processed" aria-pressed="false">13 eklem</button>
+            <button type="button" data-display="dual" aria-pressed="false" disabled>MediaPipe / YOLO</button>
+          </div>
+        </div>
+        <div class="review-panels">
+          <figure>
+            <figcaption><span id="leftTitle">Video görünümü</span><span id="leftHint"></span></figcaption>
+            <canvas id="leftFrame" aria-label="Sol hareket paneli" role="img"></canvas>
+          </figure>
+          <figure>
+            <figcaption><span id="rightTitle">Pose bindirmesi</span><span id="rightHint"></span></figcaption>
+            <canvas id="rightFrame" aria-label="Sağ hareket paneli" role="img"></canvas>
+          </figure>
+        </div>
+        <video id="sourceVideo" playsinline muted preload="metadata" hidden></video>
+        <div class="review-controls">
+          <button id="reviewPlay" type="button" class="review-play" disabled>Oynat</button>
+          <div class="review-step">
+            <button id="reviewBack" type="button" aria-label="Önceki kare" title="Önceki kare" disabled>−1</button>
+            <button id="reviewNext" type="button" aria-label="Sonraki kare" title="Sonraki kare" disabled>+1</button>
+          </div>
+          <div class="review-timeline">
+            <label class="sr-only" for="reviewSeek">Şut zaman çizgisi</label>
+            <input id="reviewSeek" type="range" min="0" max="0" value="0" disabled>
+            <div id="qualityStrip" class="quality-strip" aria-hidden="true"></div>
+          </div>
+          <output id="reviewTime" for="reviewSeek">—</output>
+        </div>
+      </div>
+      <div class="review-status">
+        <p id="reviewQuality">Pose görünürlüğü ve kare bilgisi burada görünür.</p>
+        <p id="reviewNotice" role="status" hidden></p>
+      </div>
+
+      <section class="review-angles" aria-labelledby="angles-title">
+        <div class="review-angle-head">
+          <div><h2 id="angles-title">Eklem açıları</h2><p id="angleContext">Atış tarafı · derece</p></div>
+          <div class="review-angle-values" aria-label="Seçili karedeki açılar">
+            <span class="angle-elbow">Dirsek <strong id="angleElbow">—</strong></span>
+            <span class="angle-shoulder">Omuz <strong id="angleShoulder">—</strong></span>
+            <span class="angle-knee">Diz <strong id="angleKnee">—</strong></span>
+          </div>
+        </div>
+        <canvas id="angleChart" aria-label="Hareket boyunca dirsek, omuz ve diz açıları" role="img"></canvas>
+        <div class="review-angle-axis"><span>%0</span><span>Normalize hareket ilerlemesi</span><span>%100</span></div>
+      </section>
+
+      <details class="review-import">
+        <summary>Yerel video ve pose dosyası aç</summary>
+        <p>İzinli serbest atış videosunu ve aynı videodan üretilen Shotlab JSON dosyasını seç. Dosyalar bu tarayıcıda işlenir.</p>
+        <div class="review-file-grid">
+          <label for="reviewVideoFile">Video dosyası<input id="reviewVideoFile" type="file" accept="video/*,.mp4,.webm,.mov"></label>
+          <label for="reviewPoseFile">Pose JSON<input id="reviewPoseFile" type="file" accept=".json,application/json"></label>
+          <button id="reviewOpen" type="button" class="button button-primary">Klibi aç</button>
+        </div>
+        <p id="reviewImportStatus" role="status" hidden></p>
+        <a id="reviewDocs" href="https://github.com/eladogannnn85-max/basketbol-sut-kimliklendirme/tree/codex/sut-inceleyici#%C5%9Fut-inceleyici-i%C3%A7in-yerel-aktar%C4%B1m">Yerel pose JSON üretme adımları</a>
+      </details>
+    </section>
+
+    <section id="benzer-sutlar" data-view="similar" class="review-page" aria-labelledby="similar-title" hidden>
+      <div class="review-heading">
+        <div><p class="review-kicker">ST-GCN / L2 MESAFESİ</p><h1 id="similar-title" tabindex="-1">Benzer Şutlar</h1></div>
+        <span class="source-pill">Sentetik demo</span>
+      </div>
+      <section class="similar-card">
+        <h2>Aday sıralaması</h2>
+        <p id="similarContext">Sıralama yükleniyor…</p>
+        <div id="candidateList" class="candidate-list"></div>
+        <p id="similarEmpty" hidden>Bu sorguya uyan aday bulunamadı.</p>
+        <a id="similarSource" hidden>Koşu kaynağını aç</a>
+      </section>
+    </section>
+
+    <div data-view="experiments" hidden>    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> BİTİRME PROJESİ · ARAŞTIRMA PANELİ</p>
+        <h1 id="page-title">Deneyleri aynı çizgide<br><em>karşılaştır.</em></h1>
+        <p class="hero-lede">Yalnızca tamamlanmış ve kaynak kaydı belirtilmiş sonuçları göster. Önce protokolü sabitle, sonra DTW, derin model ve kemik normalizasyonu koşullarını eşleştir.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#results">Sonuçları incele</a>
+          <a class="text-link" href="#workflow">Deney akışı</a>
+        </div>
+      </div>
+      <div class="hero-card" aria-label="Deney güvence durumu">
+        <div class="hero-card-head"><span class="mini-label">PROTOKOL GÜVENCESİ</span><span class="verified-mark" aria-hidden="true">✓</span></div>
+        <div class="hero-card-title">Önce karşılaştırılabilirlik</div>
+        <ul class="guard-list">
+          <li><span class="guard-icon">01</span><span><b>Oturum bazlı</b><small>Eğitim ve test `session_id` kümeleri ayrık.</small></span></li>
+          <li><span class="guard-icon">02</span><span><b>Cross-view açık</b><small>Probe ve gallery farklı kamera açılarında.</small></span></li>
+          <li><span class="guard-icon">03</span><span><b>Aynı protokol</b><small>DTW ve derin model aynı test koşulunda.</small></span></li>
+        </ul>
+        <div class="hero-card-foot"><span class="status-pulse"></span> Oturum bazlı koşu kaydı</div>
+      </div>
+      <div class="hero-orbit orbit-one" aria-hidden="true"></div><div class="hero-orbit orbit-two" aria-hidden="true"></div>
+    </section>
+
+    <section id="workflow" class="workflow-section" aria-labelledby="workflow-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">YENİ İLERLEME AKIŞI</p><h2 id="workflow-title">Literatürden ölçülebilir sonuca</h2></div>
+        <p class="section-aside">Her adım, bir sonraki deney kararını besler. İlerleme işaretleri gerçek sonuç yüklenince güncellenir.</p>
+      </div>
+      <div class="workflow-grid">
+        <article class="flow-card flow-active"><span class="flow-index">01</span><div class="flow-icon icon-notes" aria-hidden="true">⌕</div><h3>Protokolü sabitle</h3><p>Session bölmesi, kamera eşleşmesi, iskelet topolojisi ve metrik kapsamını deney kimliğine bağla.</p><span class="flow-state">TASARIM KURALI</span></article>
+        <article class="flow-card"><span class="flow-index">02</span><div class="flow-icon icon-run" aria-hidden="true">◉</div><h3>Eşlenik koşuları çalıştır</h3><p>Aynı split ve cross-view protokolünde DTW ile derin modeli; ayrı koşulda `normalize_bones` ablation’ını çalıştır.</p><span class="flow-state">SONUÇ BEKLENİYOR</span></article>
+        <article class="flow-card"><span class="flow-index">03</span><div class="flow-icon icon-check" aria-hidden="true">⌁</div><h3>Kanıtı içe al</h3><p>Çalıştırma kaydını CSV/JSON olarak yerel tarayıcıda doğrula. Ham video ve kişisel veri yükleme.</p><span class="flow-state">DOSYA BEKLENİYOR</span></article>
+        <article class="flow-card"><span class="flow-index">04</span><div class="flow-icon icon-compare" aria-hidden="true">⊞</div><h3>Adil kıyasla</h3><p>Yalnızca ortak protokol kimliğine ve aynı test kümelerine sahip koşuları yan yana getir.</p><span class="flow-state">SONUÇ BEKLENİYOR</span></article>
+      </div>
+    </section>
+
+    <section id="results" class="results-section" aria-labelledby="results-title">
+      <div class="section-heading results-heading">
+        <div><p class="eyebrow">DENEY KAYITLARI · YEREL İÇE AKTARIM</p><h2 id="results-title">Deney koşularının karşılaştırması</h2></div>
+        <div class="import-controls">
+          <button id="templateButton" class="button button-secondary" type="button">Boş CSV şablonu indir</button>
+          <label class="button button-primary import-button" for="resultFile">CSV / JSON yükle</label>
+          <input id="resultFile" class="visually-hidden" type="file" accept=".csv,.json,text/csv,application/json">
+        </div>
+      </div>
+
+      <div class="privacy-note"><span aria-hidden="true">◆</span><p><strong>Yerel işleme:</strong> Seçtiğin CSV/JSON dosyası bu tarayıcıda belleğe alınır; sunucuya gönderilmez ve sayfa yenilenince silinir. Ham video veya kimliği belirleyebilecek kişisel bilgi ekleme.</p></div>
+      <div id="loadMessage" class="load-message" role="status" aria-live="polite" hidden></div>
+
+      <div class="metric-strip" aria-label="Filtrelenmiş deney özeti">
+        <article class="metric-card"><span class="metric-label">GEÇERLİ KOŞU</span><strong id="runCount">0</strong><small>Tamamlanmış deney</small></article>
+        <article class="metric-card"><span class="metric-label">PROTOKOL</span><strong id="protocolCount">0</strong><small>Farklı değerlendirme tanımı</small></article>
+        <article class="metric-card"><span class="metric-label">EŞLEŞEN ÇİFT</span><strong id="pairCount">0</strong><small>Aynı protokolde karşılaştırılabilir</small></article>
+        <article class="metric-card metric-callout"><span class="metric-label">RAPORLANAN METRİK</span><strong id="metricLabel">—</strong><small id="metricDescription">Veri yüklenince gösterilir</small></article>
+      </div>
+
+      <div class="results-layout">
+        <aside class="filter-panel" aria-label="Deney filtreleri">
+          <div class="filter-title"><div><span class="eyebrow">GÖRÜNÜM</span><h3>Filtreler</h3></div><button type="button" id="resetFilters" class="reset-button">Temizle</button></div>
+          <label for="kindFilter">Veri türü</label><select id="kindFilter"><option value="">Tümü</option><option value="synthetic">Sentetik</option><option value="real">Gerçek</option></select>
+          <label for="protocolFilter">Protokol kimliği</label><select id="protocolFilter"><option value="">Tüm protokoller</option></select>
+          <label for="datasetFilter">Veri kümesi</label><select id="datasetFilter"><option value="">Tümü</option></select>
+          <label for="cameraFilter">Kamera çifti</label><select id="cameraFilter"><option value="">Tüm açılar</option></select>
+          <label for="modelFilter">Model</label><select id="modelFilter"><option value="">Tümü</option><option value="dtw">DTW</option><option value="deep">Derin model</option></select>
+          <label for="boneFilter"><code>normalize_bones</code></label><select id="boneFilter"><option value="">Tümü</option><option value="true">Açık</option><option value="false">Kapalı</option><option value="null">Uygulanmaz</option></select>
+          <label for="viewFilter">Cross-view</label><select id="viewFilter"><option value="">Tümü</option><option value="true">Evet</option><option value="false">Hayır</option></select>
+          <div class="filter-foot"><span class="tiny-lock" aria-hidden="true">▣</span> Split yöntemi sabit: <code>session_id</code></div>
+        </aside>
+
+        <div class="results-main">
+          <section class="chart-card" aria-labelledby="chart-title">
+            <div class="chart-header"><div><p class="eyebrow">AYNI PROTOKOLDE</p><h3 id="chart-title">Model performansı</h3><p id="chartSubhead" class="chart-subhead">Karşılaştırma için sonuç dosyası yükle.</p></div>
+              <div class="metric-switch" role="group" aria-label="Gösterilecek metrik"><button type="button" data-metric="rank1" aria-pressed="true">Rank-1</button><button type="button" data-metric="map" aria-pressed="false">mAP</button></div>
+            </div>
+            <div class="comparison-switch" role="group" aria-label="Deney karşılaştırması"><button type="button" data-mode="models" aria-pressed="true">DTW ↔ Derin model</button><button type="button" data-mode="ablation" aria-pressed="false">Kemik ablation’ı</button></div>
+            <div id="chart" class="chart" role="img" aria-label="Henüz karşılaştırma verisi yok"></div>
+            <div id="comparisonEmpty" class="comparison-empty"><div class="empty-symbol" aria-hidden="true">∅</div><div><strong>Henüz çalıştırılmış sonuç yok</strong><p>Kaynak çalışma alanında doğrulanabilir metrik dosyası bulunmadığı için grafik boş. Deney çıktını yüklediğinde yalnızca eşleşen protokol koşulları çizilecek.</p></div></div>
+            <div id="delta" class="delta" hidden></div>
+            <p id="resultStatus" class="sr-only" role="status" aria-live="polite"></p>
+          </section>
+
+          <section class="table-card" aria-labelledby="table-title">
+            <div class="table-heading"><div><p class="eyebrow">DENETLENEBİLİR KAYIT</p><h3 id="table-title">Deney kayıtları</h3></div><span id="tableCount" class="table-count">0 kayıt</span></div>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Filtrelenmiş deney kayıtları tablosu">
+              <table><thead><tr><th scope="col">Protokol / veri</th><th scope="col">Kamera çifti</th><th scope="col">Model</th><th scope="col"><code>normalize_bones</code></th><th scope="col">Rank-1</th><th scope="col">mAP</th><th scope="col">Sorgu / atlanan</th><th scope="col">Rank-1 şans</th><th scope="col">Kanıt</th></tr></thead><tbody id="recordRows"><tr class="empty-row"><td colspan="9">Seçilen filtreye uyan koşu kaydı yok.</td></tr></tbody></table>
+            </div>
+            <p class="table-footnote">Metrik oranları [0, 1] aralığında verilir. <a href="https://github.com/eladogannnn85-max/basketbol-sut-kimliklendirme/blob/3adcde89084c38c424c665b0e69451f0e74cc882/docs/critiques/SELF_CRITIQUE_LOG.md#L28-L39">Tarihsel sentetik koşu</a> ayrı bir kaynakta kayıtlıdır. <a href="review-runs.json" download>Güncel sentetik koşu JSON</a></p>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="guardrails-section" aria-labelledby="guardrails-title">
+      <div class="section-heading"><div><p class="eyebrow">YÖNTEMSEL KONTROLLER</p><h2 id="guardrails-title">Karşılaştırma kapıları</h2></div><p class="section-aside">Literatür notları araştırma kararlarını yönlendirir; hiçbir deney sonucu yerine geçmez.</p></div>
+      <div class="guardrails-grid">
+        <article class="guardrail"><span class="guardrail-no">A</span><h3>Split sızıntısını engelle</h3><p>Eğitim ve test kümesini klip değil, <code>session_id</code> bazında ayır. Aynı oturum iki tarafta görünürse yükleme reddedilir.</p></article>
+        <article class="guardrail"><span class="guardrail-no">B</span><h3>Açı farkını görünür kıl</h3><p>Cross-view koşusunda gallery ve probe kamera açılarını ayrı yaz. Eşit açı girilirse koşu cross-view sayılmaz.</p></article>
+        <article class="guardrail"><span class="guardrail-no">C</span><h3>Normalizasyonu ablation tut</h3><p><code>normalize_bones</code> açık/kapalı koşuları aynı model ve protokol kimliği altında ayrı gösterilir.</p></article>
+        <article class="guardrail"><span class="guardrail-no">D</span><h3>Yön işlemlerini karıştırma</h3><p>Kanonik hizalama ve rastgele Y-ekseni döndürme tek deney hattında birlikte etkinleştirilmez; seçilen yaklaşım kayıt altına alınır.</p></article>
+      </div>
+      <div class="next-step"><div class="next-step-mark" aria-hidden="true">↗</div><div><p class="eyebrow">ÖNERİLEN SONRAKİ ADIM</p><h3>Önce deney manifestini üret, sonra koşuları eşleştir.</h3><p>Her koşu için protocol_id, train/test session kümeleri, kamera çifti, hizalama seçimi, normalize_bones ve kaynak kaydını tut. DTW ve derin modeli aynı manifestten çalıştır; sonuç dosyasını bu panele aktar.</p></div><button id="templateButtonBottom" class="button button-secondary" type="button">Şablonu indir</button></div>
+    </section>
+    </div>
+    <footer class="footer"><span>SHOTLAB · Basketbol Şut Kimliklendirme</span><span>Yerel klip inceleme · Oturum bazlı deneyler</span></footer>
+  </main>
+</body>
+</html>
