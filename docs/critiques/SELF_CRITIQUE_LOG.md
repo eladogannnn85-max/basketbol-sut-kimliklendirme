@@ -114,3 +114,14 @@ Bu dosya, sistem üzerinde yapılan her güncellemeden sonra `self-critique-revi
 - **Tarih:** 2026-12-05
 - **[INFO] Kapsam:** Teslim öncesi ayrı inceleme geçişi ve GitHub sonucunu doğrulama adımı `AGENTS.md` içinde tanımlandı. Kontrol derinliği değişiklik etkisine bağlandı. Teslim kararı mevcut kabul ölçütlerine ve doğrulanabilir bulgulara dayanır.
 - **[INFO] Doğrulama:** Başlangıç sürümü `9c58521` ile diff incelendi. Günlük bağlantısı ve proje denetimlerinin yerleşimi kontrol edildi. `git diff --check` temiz. CPU ortamında 45 test geçti. Test ortamının AnyIO eklentisi bir pytest deprecation uyarısı verdi.
+
+## SPL serbest atış 3B veri aktarımı
+
+- **Tarih** 2026-12-05
+- **Kapsam** İki belgelenmiş SPL oturumundan 13 eklemin doğrulanması, yerel NPZ aktarımı, iskelet hazırlama, iki taraflı DTW mesafesi ve 3B iskelet ile açı grafiği.
+- **[WARNING]** Kaynakta atış eli ve tek kamera görüşü doğrulanamıyor. Bu alanlar `unknown` olarak korunuyor, sol ve sağ açılar ayrı hesaplanıyor. Video üstü bindirme ve retrieval metadata'sı üretilmiyor.
+- **[WARNING]** Sabit kare penceresi 30 ve 60 FPS için farklı süreleri kapsıyor. Aktarım her iki oturumu kabul ediyor, karşılaştırma eş FPS gerektiriyor. Boşluk eşiği mevcut Shotlab varsayılanı olarak kalıyor.
+- **[WARNING]** Bir SPL işaretleyicisinin sayısal varlığı, MediaPipe güven puanı gibi yorumlanabilirdi. Kaynak geçerlilik maskesi boole olarak ayrı saklanıyor. Mevcut `world` okuyucusu aynı maskenin `0/1` aktarımını tüketiyor. NPZ okunurken iki temsil ve zamanlar karşılaştırılıyor.
+- **[INFO]** İlk grafikte 3B eksen etiketleri alt panellere taşıyordu. Çakışan etiketler kaldırıldı ve grafik tekrar üretildi. Kaynak ve lisans atfı kaydedildi.
+- **[INFO]** 30 ve 60 FPS'te iki gerçek deneme çifti işlendi. Sonuçlar DTW mesafesi olarak işaretlendi. Eğitim, kamera açısı karşılaştırması ve antrenör değerlendirmesi çalışma kapsamı dışında. Programatik denetimde kritik bulgu çıkmadı. Retrieval, veri azlığı ve kemik uzunluğu ablation uyarıları bu teknik koşu için raporlandı.
+- **Doğrulama** `python -m pytest -q` ile **51 test geçti**. `python -m compileall -q src tests`, kaynak SHA-256, PNG, karışık FPS reddi ve var olan bir NPZ'nin korunması doğrulandı. Ham veri ve grafik Git'e alınmadı.
