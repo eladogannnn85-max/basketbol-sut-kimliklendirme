@@ -108,3 +108,9 @@ Bu dosya, sistem üzerinde yapılan her güncellemeden sonra `self-critique-revi
 - **[INFO] Kod ve doğrulama:** DTW açı hazırlama kodu mevcut oyuncu retrieval ve antrenör pilotu arasında paylaşıldı. 45 test geçti. Komut satırı, 15 sentetik klipten 40 DTW skoru üretip 80 sentetik puanı 5 ayrı sorguda değerlendirdi. Gerçek sporcu ve antrenör verisi bekleniyor. Depoya yalnızca boş şablonlar ve doğrulama kodu eklendi.
 - **[INFO] Sentetik regresyon koşusu:** `benchmark --demo --epochs 5 --run-ablation` CPU ortamında 36 geçerli ve 0 atlanan sorguyla tamamlandı. Altı oyunculu koşuda Rank-1 şans seviyesi 0.1667. DTW Rank-1/mAP 1.0000/1.0000, ST-GCN kemik normalizasyonu kapalı 0.3889/0.5672 ve açık 0.7222/0.7870. Öz-eleştiri denetimi iki INFO bulgusu verdi. Bu koşu oyuncu retrieval denetimidir ve antrenör uyumu için gerçek ölçüm bekleniyor.
 - **[INFO] Geriye dönük kontrol:** Önceki commit ve bu değişiklik, aynı CPU ortamında aynı sentetik benchmark komutuyla birebir aynı çıktı verdi.
+
+## Kıdemli teslim incelemesi akışı
+
+- **Tarih:** 2026-12-05
+- **[INFO] Kapsam:** Teslim öncesi ayrı inceleme geçişi ve GitHub sonucunu doğrulama adımı `AGENTS.md` içinde tanımlandı. Kontrol derinliği değişiklik etkisine bağlandı. Teslim kararı mevcut kabul ölçütlerine ve doğrulanabilir bulgulara dayanır.
+- **[INFO] Doğrulama:** Başlangıç sürümü `9c58521` ile diff incelendi. Günlük bağlantısı ve proje denetimlerinin yerleşimi kontrol edildi. `git diff --check` temiz. CPU ortamında 45 test geçti. Test ortamının AnyIO eklentisi bir pytest deprecation uyarısı verdi.
