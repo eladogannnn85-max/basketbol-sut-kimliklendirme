@@ -44,3 +44,6 @@ Thumbs.db
 # Locally generated browser demo payloads
 /web/review-demo.json
 /web/review-runs.json
+
+# README screen recording made from the synthetic demo
+!/docs/media/shotlab-demo.mp4

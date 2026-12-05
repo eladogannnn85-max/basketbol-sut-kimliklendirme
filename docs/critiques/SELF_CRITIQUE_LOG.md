@@ -133,3 +133,11 @@ Bu dosya, sistem üzerinde yapılan her güncellemeden sonra `self-critique-revi
 - **[WARNING] Yerel deney kanıtı** Benzer Şutlar, HTTPS dışındaki kaynak bağlantılarını göstermiyordu. `web/review.js` Deneyler ekranıyla eşleşen HTTP/HTTPS kuralını kullanıyor. Yerel benchmark JSON bağlantısı Chromium'da görüldü.
 - **[INFO] Tekrar üretim** Arayüz kaynakları `web/` içinde. Demo JSON'ları README komutuyla üretiliyor ve Git dışında kalıyor. Araştırma rehberi ve geliştirme sırası, SPL aktarımının tamamlandığını ve gerçek antrenör puanlarının beklendiğini yansıtıyor.
 - **Doğrulama** 51 Python testi, JavaScript sözdizimi, 40 yerel doküman bağlantısı ve gerçek SPL çiftinde beklenen mesafe geçti. Sentetik benchmark üç koşu ve 36 geçerli sorgu üretti. Chromium'da kare adımı, oynatma, dört adayın listelenmesi, yan yana karşılaştırma, yerel kaynak bağlantısı, üç deney satırı ve eksik demo bildirimi doğrulandı.
+
+## README ekran görüntüsü ve demo videosu
+
+- **Tarih** 2026-12-05
+- **Kapsam** Sentetik arayüzden referans–aday ekran görüntüsü ve 16 saniyelik H.264 demo kaydı. README, görsele açıklayıcı alternatif metin ve videoya iki erişim yolu ekler.
+- **[WARNING] Çekim sırası** Deney tablosu zaten DOM içinde olduğundan ilk çekim görünüm değişmeden kaydırmayı denedi. Kayıt artık Deneyler görünümünün ve son tablo satırının ekranda olmasını bekliyor.
+- **[INFO] Depo kapsamı** Yalnızca belgelenmiş sentetik demo MP4 dosyası için Git istisnası açıldı. Yerel ve ham video örneklerinin göz ardı edildiği doğrulandı.
+- **Doğrulama** WebP ve MP4 dosyaları doğrulandı. Video FFmpeg ile baştan sona çözüldü. İlk karşılaştırma ve son deney karesi görsel olarak kontrol edildi.

@@ -6,6 +6,14 @@ Basketbol serbest atışlarını 3B iskelet ve eklem açıları üzerinden incel
 
 [Hızlı başlangıç](#hızlı-başlangıç) · [Yerel arayüz](#yerel-arayüz) · [Gerçek veri](#gerçek-veriyle-çalışma) · [Yol haritası](docs/ROADMAP.md)
 
+## Demo
+
+[![Shotlab Şut İnceleyici ekranında referans ve aday şutları yan yana, eklem açıları ve zaman çizelgesiyle gösteriliyor.](docs/media/shotlab-arayuz.webp)](docs/media/shotlab-demo.mp4?raw=true)
+
+[Demo videosunu aç (MP4 · 16 saniye)](docs/media/shotlab-demo.mp4?raw=true)
+
+Kayıt, sentetik şutlarla Şut İnceleyici, Benzer Şutlar ve Deneyler ekranlarını gösterir.
+
 ## Proje durumu
 
 | Akış | Mevcut durum |
