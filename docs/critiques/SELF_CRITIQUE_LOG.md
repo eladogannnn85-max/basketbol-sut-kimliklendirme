@@ -108,3 +108,14 @@ Bu dosya, sistem üzerinde yapılan her güncellemeden sonra `self-critique-revi
 - **[INFO] Kod ve doğrulama:** DTW açı hazırlama kodu mevcut oyuncu retrieval ve antrenör pilotu arasında paylaşıldı. 45 test geçti. Komut satırı, 15 sentetik klipten 40 DTW skoru üretip 80 sentetik puanı 5 ayrı sorguda değerlendirdi. Gerçek sporcu ve antrenör verisi bekleniyor. Depoya yalnızca boş şablonlar ve doğrulama kodu eklendi.
 - **[INFO] Sentetik regresyon koşusu:** `benchmark --demo --epochs 5 --run-ablation` CPU ortamında 36 geçerli ve 0 atlanan sorguyla tamamlandı. Altı oyunculu koşuda Rank-1 şans seviyesi 0.1667. DTW Rank-1/mAP 1.0000/1.0000, ST-GCN kemik normalizasyonu kapalı 0.3889/0.5672 ve açık 0.7222/0.7870. Öz-eleştiri denetimi iki INFO bulgusu verdi. Bu koşu oyuncu retrieval denetimidir ve antrenör uyumu için gerçek ölçüm bekleniyor.
 - **[INFO] Geriye dönük kontrol:** Önceki commit ve bu değişiklik, aynı CPU ortamında aynı sentetik benchmark komutuyla birebir aynı çıktı verdi.
+
+## SPL serbest atış 3B veri aktarımı
+
+- **Tarih** 2026-12-05
+- **Kapsam** İki belgelenmiş SPL oturumundan 13 eklemin doğrulanması, yerel NPZ aktarımı, iskelet hazırlama, iki taraflı DTW mesafesi ve 3B iskelet ile açı grafiği.
+- **[WARNING]** Kaynakta atış eli ve tek kamera görüşü doğrulanamıyor. Bu alanlar `unknown` olarak korunuyor, sol ve sağ açılar ayrı hesaplanıyor. Video üstü bindirme ve retrieval metadata'sı üretilmiyor.
+- **[WARNING]** Sabit kare penceresi 30 ve 60 FPS için farklı süreleri kapsıyor. Aktarım her iki oturumu kabul ediyor, karşılaştırma eş FPS gerektiriyor. Boşluk eşiği mevcut Shotlab varsayılanı olarak kalıyor.
+- **[WARNING]** Bir SPL işaretleyicisinin sayısal varlığı, MediaPipe güven puanı gibi yorumlanabilirdi. Kaynak geçerlilik maskesi boole olarak ayrı saklanıyor. Mevcut `world` okuyucusu aynı maskenin `0/1` aktarımını tüketiyor. NPZ okunurken iki temsil ve zamanlar karşılaştırılıyor.
+- **[INFO]** İlk grafikte 3B eksen etiketleri alt panellere taşıyordu. Çakışan etiketler kaldırıldı ve grafik tekrar üretildi. Kaynak ve lisans atfı kaydedildi.
+- **[INFO]** 30 ve 60 FPS'te iki gerçek deneme çifti işlendi. Sonuçlar DTW mesafesi olarak işaretlendi. Eğitim, kamera açısı karşılaştırması ve antrenör değerlendirmesi çalışma kapsamı dışında. Programatik denetimde kritik bulgu çıkmadı. Retrieval, veri azlığı ve kemik uzunluğu ablation uyarıları bu teknik koşu için raporlandı.
+- **Doğrulama** `python -m pytest -q` ile **51 test geçti**. `python -m compileall -q src tests`, kaynak SHA-256, PNG, karışık FPS reddi ve var olan bir NPZ'nin korunması doğrulandı. Ham veri ve grafik Git'e alınmadı.

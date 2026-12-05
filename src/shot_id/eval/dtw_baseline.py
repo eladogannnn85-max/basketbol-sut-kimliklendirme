@@ -10,9 +10,9 @@ from shot_id.config import ProjectConfig
 from shot_id.features.angles import angle_features, clean_series, resample_time
 
 
-def prepare_angle_series(world: np.ndarray, cfg: ProjectConfig) -> np.ndarray:
+def prepare_angle_series(world: np.ndarray, cfg: ProjectConfig, *, side: str = "R") -> np.ndarray:
     """DTW için temizlenmiş ve sabit uzunluğa getirilmiş üç atış açısı."""
-    ang = angle_features(world, side="R", min_vis=cfg.pose.min_visibility)
+    ang = angle_features(world, side=side, min_vis=cfg.pose.min_visibility)
     cleaned = clean_series(
         ang,
         window=cfg.features.savgol_window,
@@ -24,7 +24,7 @@ def prepare_angle_series(world: np.ndarray, cfg: ProjectConfig) -> np.ndarray:
 
 
 def dtw_distance(a: np.ndarray, b: np.ndarray) -> float:
-    """Çok kanallı DTW mesafesi. a: (n, C), b: (m, C). Yol uzunluğuna normalize edilir."""
+    """Çok kanallı DTW mesafesi. (n, C) ve (m, C) için toplam maliyet n + m'ye bölünür."""
     if a.ndim != 2 or b.ndim != 2:
         raise ValueError("DTW girdileri 2 boyutlu olmalıdır: (T, C).")
     if a.shape[1] != b.shape[1]:
