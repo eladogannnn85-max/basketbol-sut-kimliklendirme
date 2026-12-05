@@ -6,12 +6,13 @@ import argparse
 import importlib
 import math
 import warnings
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 import numpy as np
 
 NUM_MEDIAPIPE_LANDMARKS = 33
+FrameObserver = Callable[[np.ndarray, float], None]
 
 # Sol <-> Sağ MediaPipe eklem çiftleri (yatay ayna çevirme için)
 _LEFT_RIGHT_PAIRS: tuple[tuple[int, int], ...] = (
@@ -89,10 +90,37 @@ def _select_pose_api(mp) -> str | None:
     return "tasks"
 
 
+def _read_timed_frames(
+    cv2, cap, fps: float, size: tuple[int, int], clock: list[float], fallback: list[int],
+    observer: FrameObserver | None,
+) -> Iterator[tuple[np.ndarray, float]]:
+    """Use decoded timestamps when available and retain fallback indices for the viewer."""
+    origin = None
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            return
+        if frame.shape[:2] != size[::-1]:
+            raise ValueError("Çözülen kare boyutu video metadata bilgisiyle uyuşmuyor.")
+        position = float(cap.get(cv2.CAP_PROP_POS_MSEC))
+        if origin is None:
+            origin = position if math.isfinite(position) and position >= 0 else 0.0
+        relative = position - origin
+        if math.isfinite(relative) and relative >= 0 and (not clock or relative > clock[-1]):
+            timestamp = relative
+        else:
+            fallback.append(len(clock))
+            timestamp = clock[-1] + 1000 / fps if clock else 0.0
+        clock.append(timestamp)
+        if observer is not None:
+            observer(frame, timestamp)
+        yield frame, timestamp
+
+
 def _extract_with_solutions(
     cv2,
     mp,
-    cap,
+    frames: Iterable[tuple[np.ndarray, float]],
     width: int,
     height: int,
     complexity: int,
@@ -108,10 +136,7 @@ def _extract_with_solutions(
         min_detection_confidence=min_detection_confidence,
         min_tracking_confidence=min_tracking_confidence,
     ) as pose:
-        while True:
-            ok, frame = cap.read()
-            if not ok:
-                break
+        for frame, _ in frames:
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             res = pose.process(rgb)
             if res.pose_landmarks is None or res.pose_world_landmarks is None:
@@ -126,8 +151,7 @@ def _extract_with_solutions(
 def _extract_with_tasks(
     cv2,
     mp,
-    cap,
-    fps: float,
+    frames: Iterable[tuple[np.ndarray, float]],
     width: int,
     height: int,
     model_asset_path: str | Path | None,
@@ -161,17 +185,14 @@ def _extract_with_tasks(
     img_all: list[np.ndarray] = []
     world_all: list[np.ndarray] = []
     nan_frame = np.full((NUM_MEDIAPIPE_LANDMARKS, 4), np.nan, dtype=np.float32)
-    frame_idx = 0
+    last_timestamp = -1
 
     with PoseLandmarker.create_from_options(options) as landmarker:
-        while True:
-            ok, frame = cap.read()
-            if not ok:
-                break
+        for frame, pts_ms in frames:
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
-            timestamp_ms = round((frame_idx * 1000.0) / fps)
-            frame_idx += 1
+            timestamp_ms = max(round(pts_ms), last_timestamp + 1)
+            last_timestamp = timestamp_ms
 
             res = landmarker.detect_for_video(mp_image, timestamp_ms)
             if not res.pose_landmarks or not res.pose_world_landmarks:
@@ -191,7 +212,9 @@ def extract_video_pose(
     min_detection_confidence: float = 0.5,
     min_tracking_confidence: float = 0.5,
     model_asset_path: str | Path | None = None,
-) -> dict[str, np.ndarray | float]:
+    *,
+    frame_observer: FrameObserver | None = None,
+) -> dict[str, np.ndarray | float | str]:
     """Videodan her karenin 33 eklem noktasını çıkarıp sıkıştırılmış .npz kaydeder."""
     try:
         import cv2
@@ -209,6 +232,15 @@ def extract_video_pose(
         cap.release()
         raise FileNotFoundError(f"Video açılamadı: {video_path}")
 
+    orientation_property = getattr(cv2, "CAP_PROP_ORIENTATION_META", None)
+    auto_orientation = getattr(cv2, "CAP_PROP_ORIENTATION_AUTO", None)
+    rotation = float(cap.get(orientation_property)) if orientation_property is not None else 0.0
+    rotation = rotation if math.isfinite(rotation) else 0.0
+    if rotation % 360 and auto_orientation is not None and not cap.get(auto_orientation):
+        if not cap.set(auto_orientation, 1):
+            cap.release()
+            raise ValueError("Video yönü uygulanamıyor. Klibi görüntü yönü sabitlenmiş olarak dışa aktarın.")
+
     fps = float(cap.get(cv2.CAP_PROP_FPS))
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
@@ -220,13 +252,18 @@ def extract_video_pose(
         warnings.warn(f"Video FPS okunamadı ({fps}); varsayılan 30.0 kullanılıyor.", RuntimeWarning)
         fps = 30.0
 
+    fallback_timing: list[int] = []
+    timestamps: list[float] = []
+    frames = _read_timed_frames(
+        cv2, cap, fps, (width, height), timestamps, fallback_timing, frame_observer
+    )
     try:
         pose_api = _select_pose_api(mp)
         if pose_api == "solutions":
             img_all, world_all = _extract_with_solutions(
                 cv2,
                 mp,
-                cap,
+                frames,
                 width,
                 height,
                 complexity,
@@ -237,8 +274,7 @@ def extract_video_pose(
             img_all, world_all = _extract_with_tasks(
                 cv2,
                 mp,
-                cap,
-                fps,
+                frames,
                 width,
                 height,
                 model_asset_path,
@@ -258,14 +294,19 @@ def extract_video_pose(
     world_arr = np.stack(world_all)
     size_arr = np.array([width, height], dtype=np.int32)
 
-    np.savez_compressed(
-        out_path,
-        img=img_arr,
-        world=world_arr,
-        fps=np.float32(fps),
-        size=size_arr,
-    )
-    return {"img": img_arr, "world": world_arr, "fps": fps, "size": size_arr}
+    result = {
+        "img": img_arr,
+        "world": world_arr,
+        "fps": fps,
+        "size": size_arr,
+        "t_ms": np.asarray(timestamps, dtype=np.float64),
+        "fallback_frames": np.asarray(fallback_timing, dtype=np.int64),
+        "rotation_meta_deg": rotation,
+        "pose_api": pose_api,
+        "mediapipe_version": str(getattr(mp, "__version__", "bilinmiyor")),
+    }
+    np.savez_compressed(out_path, **{**result, "fps": np.float32(fps)})
+    return result
 
 
 def main(argv: list[str] | None = None) -> None:
