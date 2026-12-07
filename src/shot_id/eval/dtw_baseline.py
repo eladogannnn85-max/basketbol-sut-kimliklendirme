@@ -10,7 +10,9 @@ from shot_id.config import ProjectConfig
 from shot_id.features.angles import angle_features, clean_series, resample_time
 
 
-def prepare_angle_series(world: np.ndarray, cfg: ProjectConfig, *, side: str = "R") -> np.ndarray:
+def prepare_angle_series(
+    world: np.ndarray, cfg: ProjectConfig, *, side: str = "R", t_ms: np.ndarray | None = None
+) -> np.ndarray:
     """DTW için temizlenmiş ve sabit uzunluğa getirilmiş üç atış açısı."""
     ang = angle_features(world, side=side, min_vis=cfg.pose.min_visibility)
     cleaned = clean_series(
@@ -20,7 +22,7 @@ def prepare_angle_series(world: np.ndarray, cfg: ProjectConfig, *, side: str = "
         min_valid_frames=cfg.features.min_valid_frames,
         max_gap_frames=cfg.features.max_interp_gap_frames,
     )
-    return resample_time(cleaned, length=cfg.features.sequence_length)
+    return resample_time(cleaned, length=cfg.features.sequence_length, t_ms=t_ms)
 
 
 def dtw_distance(a: np.ndarray, b: np.ndarray) -> float:

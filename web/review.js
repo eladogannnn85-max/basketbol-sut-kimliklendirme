@@ -1,5 +1,5 @@
-import { frameAt, seekTime, verifyClip } from "./review-data.js";
-import { drawAngles, drawPanel } from "./review-drawing.js";
+import { frameAt, seekTime, verifyClip, verifyTimeComparison } from "./review-data.js";
+import { drawAngles, drawPanel, drawTimeComparison } from "./review-drawing.js";
 
 const $ = (id) => document.getElementById(id);
 const nav = [...document.querySelectorAll("[data-page]")];
@@ -12,6 +12,10 @@ const player = $("sourceVideo");
 const left = $("leftFrame");
 const right = $("rightFrame");
 const chart = $("angleChart");
+const timingChart = $("timingChart");
+const timingToggle = $("timingDemoToggle");
+let timingDemo = null;
+let timingDemoError = null;
 const seek = $("reviewSeek");
 let active = null;
 let peer = null;
@@ -39,6 +43,7 @@ function route() {
     if (item.dataset.page === current) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
   }
+  renderTiming();
   render();
 }
 
@@ -83,8 +88,47 @@ function updatePlayButton() {
   $("reviewPlay").textContent = playing ? "Duraklat" : index === active?.frames.length - 1 ? "Baştan oynat" : "Oynat";
 }
 
+function renderTiming() {
+  let data = timingDemo;
+  let error = timingDemoError;
+  if (active && !timingToggle.checked) {
+    try {
+      data = active.time_comparison ? verifyTimeComparison(active.time_comparison) : null;
+      error = active.time_comparison_error ?? "Bu klipte karşılaştırma verisi yok.";
+    } catch (err) {
+      data = null;
+      error = err.message;
+    }
+  }
+  drawTimeComparison(timingChart, data);
+  $("timingEnd").textContent = data ? `${number.format(data.sample_ms.at(-1))} ms` : "—";
+  $("timingReference").hidden = data?.reference_deg === undefined;
+  $("timingStatus").textContent = !data ? (error ?? "Sentetik örnek yükleniyor…") : [
+    data.reference_deg ? "Sentetik referans" :
+      data.source === "synthetic" ? "Sentetik klip" :
+      data.source === "mixed" ? "Kısmen FPS tahmini" : "Videodan okunan zaman",
+    data.reference_deg ?
+      `Ortalama mutlak hata: indeks ${distance.format(data.index_mae_deg)}° · zaman ${distance.format(data.timestamp_mae_deg)}°` :
+      `Ortalama eğri farkı ${distance.format(data.mean_difference_deg)}°`,
+    data.filled_ms.length ? `${data.filled_ms.length} doldurulan açı karesi (dikey çizgi)` : null,
+    data.fallback_ms.length ? `${data.fallback_ms.length} tahmini zaman (turuncu işaret)` : null,
+  ].filter(Boolean).join(" · ");
+}
+
+async function loadTimingDemo() {
+  try {
+    const response = await fetch("./timing-demo.json");
+    if (!response.ok) throw new Error("Sentetik zaman karşılaştırması açılamadı.");
+    timingDemo = verifyTimeComparison(await response.json());
+  } catch (err) {
+    timingDemoError = err.message;
+  }
+  renderTiming();
+}
+
 function render() {
-  if (!active || page() !== "review") return;
+  if (page() !== "review") return;
+  if (!active) return;
   const frame = active.frames[index];
   const media = useVideo() ? player : null;
   drawPanel(left, active, index, { media, layer: peer || mode === "dual" ? "pose" : null });
@@ -203,6 +247,8 @@ function activate(clip, candidate = null) {
   active = clip;
   peer = candidate;
   mode = "overlay";
+  timingToggle.checked = !clip.time_comparison && clip.kind === "synthetic";
+  renderTiming();
   index = 0;
   seek.max = clip.frames.length - 1;
   seek.disabled = clip.frames.length === 1;
@@ -394,6 +440,10 @@ player.addEventListener("ended", () => {
 const watcher = new ResizeObserver(() => render());
 watcher.observe(left);
 watcher.observe(chart);
+const timingWatcher = new ResizeObserver(renderTiming);
+timingWatcher.observe(timingChart);
+timingToggle.addEventListener("change", renderTiming);
 window.addEventListener("hashchange", route);
 route();
 loadDemo();
+loadTimingDemo();

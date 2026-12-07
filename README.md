@@ -68,6 +68,8 @@ Benchmark, DTW ve ST-GCN sonuçlarını aynı değerlendirme koşullarında rapo
 
 ## Yerel arayüz
 
+[64 örnekli kare zamanı deneyi ve ölçümler](docs/research/temporal-resampling.md)
+
 `web/` klasöründe Şut İnceleyici, Benzer Şutlar ve Deneyler'in HTML, CSS ve JavaScript kaynakları bulunur. Aşağıdaki komutlar sentetik gösterim verisini üretir ve arayüzü sunar.
 
 ```bash

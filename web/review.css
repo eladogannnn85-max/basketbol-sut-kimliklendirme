@@ -81,3 +81,11 @@ header.topbar { height: auto; min-height: 64px; }
 .run-details summary { cursor: pointer; }
 .run-details p { max-width: 16rem; margin: .28rem 0; white-space: normal; overflow-wrap: anywhere; }
 .review-exit { border: 1px solid #547372; color: #e6f4f2; background: #244240; border-radius: .45rem; padding: .5rem .8rem; font: inherit; font-size: .875rem; }
+
+#timingChart { display: block; width: 100%; height: 9rem; margin-top: .35rem; }
+.timing-legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; font-size: .85rem; }
+.timing-legend span::before { display: inline-block; width: 1.2rem; margin-right: .4rem; border-top: 2px solid currentColor; vertical-align: middle; content: ""; }
+.timing-index { color: #8b4c2e; }
+.timing-legend .timing-index::before { border-top-style: dashed; }
+.timing-source { color: #177f68; }
+#timingReference { color: #657678; }

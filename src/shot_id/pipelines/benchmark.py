@@ -25,6 +25,7 @@ from shot_id.eval.search import find_similar_shots
 from shot_id.features.angles import prepare_clip
 from shot_id.pipelines.train import embed_sequences, train_encoder
 from shot_id.pose.extract import flip_landmarks_horizontal
+from shot_id.features.temporal import measured_times
 from shot_id.pose.review import _demo_clip, write_json
 
 
@@ -101,6 +102,7 @@ def run_benchmark(
     *,
     demo_review: bool = False,
     collect_manifest: bool = False,
+    time_axis: str = "index",
 ) -> dict[str, object]:
     """DTW baseline ve ST-GCN modelini probe(test)-gallery(train) protokolünde kıyaslar."""
     cfg.validate()
@@ -114,10 +116,16 @@ def run_benchmark(
     if demo_review and not demo:
         raise ValueError("Paylaşıma hazır sentetik inceleme yalnızca --demo ile üretilebilir.")
 
+    if time_axis not in {"index", "timestamp"}:
+        raise ValueError("time_axis yalnızca index veya timestamp olabilir.")
+    if demo and time_axis == "timestamp":
+        raise ValueError("Ölçülmüş zaman benchmark'ı gerçek video kaynaklı keypoint gerektirir.")
+    clip_times = []
     if demo:
         worlds, player_ids, session_ids, camera_views, shot_ids = _synthetic_demo_dataset(
             cfg.training.seed
         )
+        clip_times = [None] * len(worlds)
         is_demo = True
     else:
         records = load_metadata(metadata_csv)
@@ -127,6 +135,13 @@ def run_benchmark(
             npz_path = keypoints_dir / f"{rec.clip_id}.npz"
             with np.load(npz_path) as data:
                 world = data["world"]
+                try:
+                    times = measured_times(data, len(world))
+                except ValueError as exc:
+                    if time_axis == "timestamp":
+                        raise ValueError(f"{rec.clip_id}: {exc}") from exc
+                    times = None
+            clip_times.append(times)
             if rec.shooting_hand == "L":
                 world = flip_landmarks_horizontal(world)
             worlds.append(world)
@@ -150,9 +165,11 @@ def run_benchmark(
     train_shots = [shot_ids[i] for i in train_idx]
     test_shots = [shot_ids[i] for i in test_idx]
 
+    time_inputs = clip_times if time_axis == "timestamp" else [None] * len(worlds)
+
     # 1) DTW Baseline (probe=test, gallery=train)
-    dtw_train = [prepare_angle_series(worlds[i], cfg) for i in train_idx]
-    dtw_test = [prepare_angle_series(worlds[i], cfg) for i in test_idx]
+    dtw_train = [prepare_angle_series(worlds[i], cfg, t_ms=time_inputs[i]) for i in train_idx]
+    dtw_test = [prepare_angle_series(worlds[i], cfg, t_ms=time_inputs[i]) for i in test_idx]
     dtw_dist = pairwise_dtw_distance(dtw_test, dtw_train)
     dtw_report = evaluate_probe_gallery(
         dist_qg=dtw_dist,
@@ -181,6 +198,7 @@ def run_benchmark(
                     min_vis=run_cfg.pose.min_visibility,
                     normalize_bones=run_cfg.features.normalize_bones,
                     max_gap_frames=run_cfg.features.max_interp_gap_frames,
+                    t_ms=time_inputs[i],
                 )
                 for i in train_idx
             ]
@@ -194,6 +212,7 @@ def run_benchmark(
                     min_vis=run_cfg.pose.min_visibility,
                     normalize_bones=run_cfg.features.normalize_bones,
                     max_gap_frames=run_cfg.features.max_interp_gap_frames,
+                    t_ms=time_inputs[i],
                 )
                 for i in test_idx
             ]
@@ -255,14 +274,17 @@ def run_benchmark(
         "bone_ablation_report": bone_ablation_report,
         "final_loss": final_loss,
         "audit": audit,
+        "time_axis": time_axis,
     }
     if collect_manifest:
         digest = hashlib.sha256()
         if not is_demo:
             digest.update(Path(metadata_csv).read_bytes())
-        for ids, world in zip(zip(player_ids, session_ids, camera_views, shot_ids), worlds):
+        for ids, world, times in zip(zip(player_ids, session_ids, camera_views, shot_ids), worlds, clip_times):
             digest.update(json.dumps(ids).encode())
             digest.update(np.asarray(world, dtype="<f4").tobytes())
+            if times is not None:
+                digest.update(np.asarray(times, dtype="<f8").tobytes())
         result["manifest"] = {
             "dataset": "Sentetik demo" if is_demo else "Gerçek veri",
             "dataset_kind": "synthetic" if is_demo else "real",
@@ -318,10 +340,13 @@ def run_benchmark(
 def _site_report(result: dict, cfg: ProjectConfig, code_ref: str, source_ref: str) -> dict:
     date = datetime.now(timezone.utc).isoformat(timespec="microseconds")
     manifest = result["manifest"]
-    run_id = hashlib.sha256(f"{date}|{code_ref}|{manifest['dataset_version']}".encode()).hexdigest()[:12]
+    time_axis = result.get("time_axis", "index")
+    identity = f"{date}|{code_ref}|{manifest['dataset_version']}|{time_axis}"
+    run_id = hashlib.sha256(identity.encode()).hexdigest()[:12]
     protocol = {
         **manifest,
         "split": "session_id",
+        "time_axis": time_axis,
         "cross_view": cfg.evaluation.cross_view,
         "camera_policy": "pairwise_exclude_same" if cfg.evaluation.cross_view else "all_cameras",
         "canonical_alignment": cfg.augmentation.use_canonical_alignment,
@@ -374,6 +399,8 @@ def _site_report(result: dict, cfg: ProjectConfig, code_ref: str, source_ref: st
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="DTW baseline vs ST-GCN benchmark koşucusu.")
+    parser.add_argument("--time-axis", choices=["index", "timestamp"], default="index",
+                        help="Yeniden örnekleme ekseni. Timestamp doğrulanmış kare zamanı gerektirir.")
     parser.add_argument("--config", type=Path, default=None, help="YAML yapılandırma dosyası")
     parser.add_argument("--keypoints-dir", type=Path, default=None, help=".npz keypoint klasörü")
     parser.add_argument("--metadata", type=Path, default=None, help="metadata.csv dosyası")
@@ -389,6 +416,8 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("Dışa aktarım için --code-ref ve --source-ref gerekli.")
     if args.demo_review and not args.demo:
         parser.error("--demo-review yalnızca --demo ile kullanılabilir.")
+    if args.demo and args.time_axis == "timestamp":
+        parser.error("--time-axis timestamp gerçek klip gerektirir.")
     if args.demo and (args.keypoints_dir or args.metadata):
         parser.error("--demo gerçek veri seçenekleriyle birlikte kullanılamaz.")
     if not args.demo and not (args.keypoints_dir and args.metadata):
@@ -406,7 +435,9 @@ def main(argv: list[str] | None = None) -> None:
         ablation_paired_bone_norm=args.run_ablation,
         demo_review=args.demo_review is not None,
         collect_manifest=bool(args.report_json or args.demo_review),
+        time_axis=args.time_axis,
     )
+    print("=== Zaman ekseni ===", res["time_axis"])
     print("=== DTW Baseline ===", res["dtw_report"])
     print("=== ST-GCN Model ===", res["stgcn_report"])
     if res["bone_ablation_report"] is not None:

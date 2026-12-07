@@ -12,7 +12,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from shot_id.config import ProjectConfig, load_config
-from shot_id.features.angles import EDGES, JOINTS, angle_features, prepare_clip
+from shot_id.features.angles import EDGES, JOINTS, angle_features, clean_series, prepare_clip
+from shot_id.features.temporal import compare_series
 from shot_id.pose.extract import extract_video_pose, flip_landmarks_horizontal
 from shot_id.pose.yolo import COCO17_TO_MEDIAPIPE_CORE, YoloPoseTracker
 
@@ -76,6 +77,31 @@ def _review_clip(
     except ValueError as exc:
         quality_error = str(exc)
 
+    has_times = "t_ms" in result
+    fallback = np.asarray(
+        result.get("fallback_frames", [] if has_times else np.arange(len(world))), dtype=int
+    )
+    comparison = None
+    comparison_error = None
+    if has_times and len(times) > 1 and len(set(fallback.tolist())) < len(times) - 1:
+        try:
+            elbow = clean_series(
+                angles[:, :1],
+                window=cfg.features.savgol_window,
+                poly=cfg.features.savgol_polyorder,
+                min_valid_frames=cfg.features.min_valid_frames,
+                max_gap_frames=cfg.features.max_interp_gap_frames,
+            )[:, 0]
+            comparison = compare_series(elbow, times, fallback_frames=fallback)
+            comparison.update(
+                source="synthetic" if synthetic else "mixed" if fallback.size else "decoded",
+                filled_ms=(times[~np.isfinite(angles[:, 0])] - times[0]).tolist(),
+            )
+        except ValueError as exc:
+            comparison_error = str(exc)
+    else:
+        comparison_error = "Karşılaştırma için en az iki ölçülmüş kare zamanı gerekir."
+
     return {
         "schema": SCHEMA_VERSION,
         "clip_id": clip_id,
@@ -91,10 +117,9 @@ def _review_clip(
         "core_edges": EDGES,
         "visibility_threshold": minimum,
         "timing": "synthetic" if synthetic else "decoded_with_fps_fallback",
-        "fallback_frames": np.asarray(
-            result.get("fallback_frames", np.arange(len(world)) if "t_ms" not in result else []),
-            dtype=int,
-        ).tolist(),
+        "fallback_frames": fallback.tolist(),
+        "time_comparison": comparison,
+        "time_comparison_error": comparison_error,
         "quality": {
             "visible_core_frames": int(core_present.sum()),
             "max_gap_frames": cfg.features.max_interp_gap_frames,

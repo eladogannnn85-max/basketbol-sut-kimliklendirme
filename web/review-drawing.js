@@ -213,3 +213,39 @@ export function drawAngles(canvas, clip, index) {
     if (a !== null) circle(ctx, [x(index), y(a)], 3.1, palette[j]);
   }
 }
+
+export function drawTimeComparison(canvas, data) {
+  const target = surface(canvas);
+  if (!target || !data) return;
+  const { ctx, width, height } = target;
+  const left = 34;
+  const top = 12;
+  const bottom = height - 14;
+  const x = (ms) => left + (width - left - 8) * ms / data.sample_ms.at(-1);
+  const y = (angle) => bottom - (bottom - top) * angle / 180;
+  ctx.font = "12px system-ui";
+  ctx.fillStyle = "#506a70";
+  ctx.textBaseline = "middle";
+  for (const angle of [0, 90, 180]) {
+    ctx.fillText(angle + "°", 0, y(angle));
+    line(ctx, [left, y(angle)], [width - 8, y(angle)], "#d9e4e4", 1);
+  }
+  for (const ms of data.filled_ms) line(ctx, [x(ms), top], [x(ms), bottom], "#e4c7af", 1);
+  for (const ms of data.fallback_ms) line(ctx, [x(ms), bottom + 2], [x(ms), bottom + 9], "#b25828", 2);
+  const curves = [
+    [data.reference_deg, "#657678", 3.4, []],
+    [data.index_deg, "#8b4c2e", 2, [5, 4]],
+    [data.timestamp_deg, "#177f68", 2, []],
+  ];
+  for (const [values, color, weight, dash] of curves) {
+    if (!values) continue;
+    ctx.setLineDash(dash);
+    for (let i = 1; i < values.length; i++) {
+      line(ctx,
+        [x(data.sample_ms[i - 1]), y(Math.max(0, Math.min(180, values[i - 1])))],
+        [x(data.sample_ms[i]), y(Math.max(0, Math.min(180, values[i])))],
+        color, weight);
+    }
+  }
+  ctx.setLineDash([]);
+}
