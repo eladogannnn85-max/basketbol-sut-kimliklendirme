@@ -141,3 +141,11 @@ Bu dosya, sistem üzerinde yapılan her güncellemeden sonra `self-critique-revi
 - **[WARNING] Çekim sırası** Deney tablosu zaten DOM içinde olduğundan ilk çekim görünüm değişmeden kaydırmayı denedi. Kayıt artık Deneyler görünümünün ve son tablo satırının ekranda olmasını bekliyor.
 - **[INFO] Depo kapsamı** Yalnızca belgelenmiş sentetik demo MP4 dosyası için Git istisnası açıldı. Yerel ve ham video örneklerinin göz ardı edildiği doğrulandı.
 - **Doğrulama** WebP ve MP4 dosyaları doğrulandı. Video FFmpeg ile baştan sona çözüldü. İlk karşılaştırma ve son deney karesi görsel olarak kontrol edildi.
+
+## Dependabot ve Python CI kurulumu
+
+- **Tarih** 2026-12-07
+- **Kapsam** Haftalık pip ve aylık GitHub Actions sürüm kontrolü, Python 3.11 üzerinde kurulum ve pytest iş akışı.
+- **[WARNING] Deney tekrarlanabilirliği** Sürüm alt sınırları çözümlenen bağımlılıkları sabitlemez. CI kurulum uyumluluğunu ve mevcut testleri denetler. Referans video, GPU/Colab ve deney metrikleri için ayrı doğrulama gerekir.
+- **[INFO] Yetkiler** İş akışı yalnızca içerik okuma izni alır, checkout kimlik bilgisini saklamaz ve pull_request olayını kullanır.
+- **Doğrulama** Her iki YAML dosyası ayrıştırıldı. Güncelleme türleri, zaman dilimi, iş akışı tetikleyicileri, izin ve pytest komutu kontrol edildi. Yerel ortamda pytest ve PyTorch bulunmadığı için test paketi çalıştırılmadı. GitHub koşusu PR üzerinde doğrulanacak.
