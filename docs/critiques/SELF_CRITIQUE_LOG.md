@@ -149,3 +149,11 @@ Bu dosya, sistem üzerinde yapılan her güncellemeden sonra `self-critique-revi
 - **[WARNING] Deney tekrarlanabilirliği** Sürüm alt sınırları çözümlenen bağımlılıkları sabitlemez. CI kurulum uyumluluğunu ve mevcut testleri denetler. Referans video, GPU/Colab ve deney metrikleri için ayrı doğrulama gerekir.
 - **[INFO] Yetkiler** İş akışı yalnızca içerik okuma izni alır, checkout kimlik bilgisini saklamaz ve pull_request olayını kullanır.
 - **Doğrulama** Her iki YAML dosyası ayrıştırıldı. Güncelleme türleri, zaman dilimi, iş akışı tetikleyicileri, izin ve pytest komutu kontrol edildi. Yerel ortamda pytest ve PyTorch bulunmadığı için test paketi çalıştırılmadı. GitHub koşusu PR üzerinde doğrulanacak.
+
+## Kare zamanı ve kare indeksi karşılaştırması
+
+- **Tarih** 2026-12-07
+- **Kapsam** Aynı klip için 64 örnekli doğrusal A/B yeniden örnekleme, Şut İnceleyici grafiği ve ölçülmüş zamanla benchmark seçeneği.
+- **[WARNING] Zaman kaynağı** FPS ile doldurulan zamanlar yerel grafikte işaretlenir. Ölçülmüş zaman benchmark'ı zaman kaynağı eksik veya tahmini kareli NPZ dosyasını kimliğiyle reddeder. Mevcut indeks koşusu eski dosyaları kabul eder.
+- **[WARNING] Ölçüm sınırı** Altı SPL dizisi aynı doğrusal yöntemle 240 kareden düzensiz olarak seçilmiş 85 kareyle karşılaştırıldı. Bu koşu telefon videosu veya görüntüler arası sporcu tanıma başarısı ölçmez. Oturum ve kamera ayrımı ile mevcut kemik uzunluğu ablation yolu korunur.
+- **Doğrulama** Beş hedefli Python testi, Python derleme kontrolü, JavaScript sözdizimi ve Canvas API çizim denetimi geçti. Gerçek tarayıcı yürütülebilir dosyası yerelde bulunmadı. Tam test paketi ve referans telefon videosu yerelde doğrulanmadı.

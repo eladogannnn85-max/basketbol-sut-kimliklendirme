@@ -148,7 +148,25 @@ def clean_series(
     return out
 
 
-def resample_time(x: np.ndarray, length: int = 64) -> np.ndarray:
+def clip_elapsed_ms(t_ms: np.ndarray, frames: int) -> np.ndarray:
+    """Validate timestamps and return milliseconds relative to the first frame."""
+    times = np.asarray(t_ms, dtype=np.float64)
+    if (
+        times.shape != (frames,)
+        or frames < 2
+        or not np.isfinite(times).all()
+        or np.any(times[1:] <= times[:-1])
+    ):
+        raise ValueError("t_ms en az iki kareyle eşleşmeli, sonlu ve kesin artan olmalıdır.")
+    elapsed = times - times[0]
+    if not np.isfinite(elapsed).all():
+        raise ValueError("t_ms aralığı sonlu olmalıdır.")
+    return elapsed
+
+
+def resample_time(
+    x: np.ndarray, length: int = 64, *, t_ms: np.ndarray | None = None
+) -> np.ndarray:
     """Zamanı [0, 1] aralığına normalize edip sabit kare sayısına getirir. x: (T, ...)."""
     if length < 2:
         raise ValueError("length en az 2 olmalıdır.")
@@ -157,6 +175,9 @@ def resample_time(x: np.ndarray, length: int = 64) -> np.ndarray:
         raise ValueError("Boş dizi yeniden örneklenemez.")
     flat = x.reshape(t_len, -1)
     src = np.linspace(0.0, 1.0, t_len)
+    if t_ms is not None:
+        elapsed = clip_elapsed_ms(t_ms, t_len)
+        src = elapsed / elapsed[-1]
     dst = np.linspace(0.0, 1.0, length)
     out = np.stack([np.interp(dst, src, flat[:, i]) for i in range(flat.shape[1])], axis=1)
     return out.reshape((length,) + x.shape[1:])
@@ -214,6 +235,8 @@ def prepare_clip(
     savgol_window: int = 9,
     savgol_poly: int = 2,
     max_gap_frames: int | None = 5,
+    *,
+    t_ms: np.ndarray | None = None,
 ) -> np.ndarray:
     """(T, 33, 4) world koordinatlarını (length, 13, 3) normalize iskelete çevirir.
 
@@ -222,7 +245,7 @@ def prepare_clip(
         2) En fazla max_gap_frames uzunluğundaki eksik aralıkları doğrusal doldur
         3) İsteğe bağlı Savitzky-Golay yumuşatma
         4) Kalça orta noktasını orijine taşı ve medyan gövde uzunluğuna böl
-        5) Sabit uzunluğa yeniden örnekle
+        5) Kare indeksine veya verilen t_ms eksenine göre yeniden örnekle
         6) İsteğe bağlı kemik uzunluğu normalizasyonu (resampling sonrası uzunluğu korumak için)
     """
     if world.ndim != 3 or world.shape[1] < 29 or world.shape[2] < 4:
@@ -274,7 +297,7 @@ def prepare_clip(
         raise ValueError("Kalça-omuz gövde ölçeği sıfır veya geçersiz; klip normalize edilemez.")
     xyz = (xyz - hip_center[:, None, :]) / torso
 
-    selected = resample_time(xyz[:, JOINTS, :], length=length).astype(np.float32)
+    selected = resample_time(xyz[:, JOINTS, :], length=length, t_ms=t_ms).astype(np.float32)
     if normalize_bones:
         selected = normalize_bone_lengths(selected)
 

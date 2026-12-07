@@ -110,6 +110,8 @@ function normalizeRun(raw, index) {
   const runGroup = String(get("run_group") ?? "").trim();
   const date = String(get("date") ?? "").trim();
   const codeRef = String(get("code_ref") ?? "").trim();
+  const timeAxis = String(get("time_axis") ?? "").trim();
+  if (timeAxis && !["index", "timestamp"].includes(timeAxis)) errors.push("time_axis geçersiz");
   const modelVersion = String(get("model_version") ?? "").trim();
   const datasetVersion = String(get("dataset_version") ?? "").trim();
   const environment = get("environment");
@@ -149,7 +151,7 @@ function normalizeRun(raw, index) {
       crossView, probeCamera, galleryCamera, model, modelLabel: modelInput, normalizeBones,
       queryCount, rank1, map, sourceRef, canonicalAlignment, randomYRotation, cameraPolicy,
       datasetKind, chanceLevel, skippedQueryCount, runGroup, date, codeRef, modelVersion,
-      datasetVersion, environment, seed, epochs,
+      datasetVersion, environment, seed, epochs, timeAxis,
     },
   };
 }
@@ -159,7 +161,7 @@ function protocolKey(run) {
     run.protocolId, run.dataset, run.split, run.trainSessions, run.testSessions, run.crossView,
     run.probeCamera.toLocaleLowerCase(), run.galleryCamera.toLocaleLowerCase(), run.queryCount,
     run.canonicalAlignment, run.randomYRotation, run.cameraPolicy, run.runGroup,
-    run.datasetVersion, run.codeRef, run.seed,
+    run.datasetVersion, run.codeRef, run.seed, run.timeAxis,
   ]);
 }
 
@@ -325,6 +327,7 @@ function renderTable(visible) {
     const env = run.environment && typeof run.environment === "object" ?
       Object.entries(run.environment).map(([name, value]) => `${name} ${value}`).join(" · ") : null;
     const meta = [run.runId, run.date, run.codeRef && `Commit ${run.codeRef}`,
+      run.timeAxis && (run.timeAxis === "timestamp" ? "Kare zamanı" : "Kare indeksi"),
       run.modelVersion && `Model ${run.modelVersion}`, run.datasetVersion && `Veri ${run.datasetVersion}`,
       run.seed == null ? null : `Seed ${run.seed}`, run.epochs == null ? null : `${run.epochs} epoch`,
       run.crossView ? "Cross-view açık" : "Cross-view kapalı", env];

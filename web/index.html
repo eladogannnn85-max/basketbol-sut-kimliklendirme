@@ -96,6 +96,23 @@
         <div class="review-angle-axis"><span>%0</span><span>Normalize hareket ilerlemesi</span><span>%100</span></div>
       </section>
 
+      <section class="review-angles" aria-labelledby="timing-title">
+        <div class="review-angle-head">
+          <div>
+            <h2 id="timing-title">64 örnekli zaman karşılaştırması</h2>
+            <p id="timingStatus" role="status">Sentetik örnek yükleniyor…</p>
+          </div>
+          <label><input id="timingDemoToggle" type="checkbox"> Kontrollü sentetik örnek</label>
+        </div>
+        <div class="timing-legend">
+          <span class="timing-index">Kare indeksi</span>
+          <span class="timing-source">Kare zamanı</span>
+          <span id="timingReference" hidden>Bilinen referans</span>
+        </div>
+        <canvas id="timingChart" aria-label="Dirsek açısı: kare indeksi ve kare zamanı karşılaştırması" role="img"></canvas>
+        <div class="review-angle-axis"><span>0 ms</span><span>Ortak hedef zaman ekseni</span><span id="timingEnd">—</span></div>
+      </section>
+
       <details class="review-import">
         <summary>Yerel video ve pose dosyası aç</summary>
         <p>İzinli serbest atış videosunu ve aynı videodan üretilen Shotlab JSON dosyasını seç. Dosyalar bu tarayıcıda işlenir.</p>

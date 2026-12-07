@@ -81,3 +81,25 @@ export function seekTime(frames, index, fps) {
   const step = frames[index + 1] ? frames[index + 1].t_ms - time : 1000 / fps;
   return (time + Math.min(2, step / 4)) / 1000;
 }
+
+export function verifyTimeComparison(comparison) {
+  const count = 64;
+  const series = ["index_deg", "timestamp_deg"];
+  if (comparison?.source === "synthetic" && comparison.reference_deg !== undefined) {
+    series.push("reference_deg");
+    if (![comparison.index_mae_deg, comparison.timestamp_mae_deg].every((n) => finite(n) && n >= 0)) {
+      throw new Error("Sentetik zaman hataları geçersiz.");
+    }
+  }
+  const samples = comparison?.sample_ms;
+  if (!["synthetic", "mixed", "decoded"].includes(comparison?.source) ||
+      !vector(samples, count) || samples[0] !== 0 ||
+      !samples.every((t, i) => i === 0 || t > samples[i - 1]) ||
+      !series.every((key) => vector(comparison[key], count)) ||
+      !finite(comparison.mean_difference_deg) || comparison.mean_difference_deg < 0 ||
+      ![comparison.fallback_ms, comparison.filled_ms].every((times) =>
+        Array.isArray(times) && times.every((time) => finite(time) && time >= 0 && time <= samples.at(-1)))) {
+    throw new Error("Zaman karşılaştırması geçersiz.");
+  }
+  return comparison;
+}
