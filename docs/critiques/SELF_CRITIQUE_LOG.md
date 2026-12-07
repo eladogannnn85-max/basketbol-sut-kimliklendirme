@@ -157,3 +157,10 @@ Bu dosya, sistem üzerinde yapılan her güncellemeden sonra `self-critique-revi
 - **[WARNING] Zaman kaynağı** FPS ile doldurulan zamanlar yerel grafikte işaretlenir. Ölçülmüş zaman benchmark'ı zaman kaynağı eksik veya tahmini kareli NPZ dosyasını kimliğiyle reddeder. Mevcut indeks koşusu eski dosyaları kabul eder.
 - **[WARNING] Ölçüm sınırı** Altı SPL dizisi aynı doğrusal yöntemle 240 kareden düzensiz olarak seçilmiş 85 kareyle karşılaştırıldı. Bu koşu telefon videosu veya görüntüler arası sporcu tanıma başarısı ölçmez. Oturum ve kamera ayrımı ile mevcut kemik uzunluğu ablation yolu korunur.
 - **Doğrulama** Beş hedefli Python testi, Python derleme kontrolü, JavaScript sözdizimi ve Canvas API çizim denetimi geçti. Gerçek tarayıcı yürütülebilir dosyası yerelde bulunmadı. Tam test paketi ve referans telefon videosu yerelde doğrulanmadı.
+
+## README ve proje inceleme rehberi
+
+- **Tarih** 2026-12-07
+- **Kapsam** Canlı arayüz ve demo bağlantıları, yerel zaman grafiğine kısa erişim, zaman deneyi sonuçları ve gerçek veri benchmark talimatı.
+- **[WARNING] Kanıt sınırı** Sentetik eğri ve yapay olarak seyreltilen SPL ölçümleri, gerçek video ve sporcu kimliklendirme performansından ayrı açıklandı. Barındırılan sitenin GitHub dalıyla aynı sürümde olduğu varsayılmadı.
+- **Doğrulama** Deney sayıları, zaman grafiği verisi ve Python CI yapılandırması GitHub'daki a1eda52 sürümü üzerinden karşılaştırıldı. Aynı sürümün Python CI koşusu başarılıydı.
